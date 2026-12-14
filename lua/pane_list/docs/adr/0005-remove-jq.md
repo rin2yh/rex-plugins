@@ -1,5 +1,22 @@
-# Remove the jq dependency
+# 5. Remove the jq dependency
 
-`rex do` serializes action results as JSON. A local Lua script can invoke the existing list action and write its result directly to stdout for fzf, keeping the action's return value available to other callers.
+## Status
 
-The watcher subscribes to Rex events with `rex.on`. The first relevant event starts a 0.3-second timer, and events during that window share one reload. This keeps the list updating even when events arrive continuously. The timer posts the reload command to fzf's Unix socket. The picker still excludes its own terminal events to avoid reload loops.
+Accepted
+
+## Context
+
+The pane picker decodes pane rows from `rex do` and filters the JSON event stream with `jq`. Rex Lua scripts can write plain text to stdout and subscribe to events by name.
+
+## Decision
+
+Use a Lua script to invoke the existing list action and write its result to stdout for fzf. Subscribe to relevant events with `rex.on` and group reloads into 0.3-second windows.
+
+Keeping the shell pipelines would still require a JSON parser for both the action result and the event stream. Lua handles both through Rex's existing APIs.
+
+## Consequences
+
+- The list action retains its return value for other callers.
+- The timer starts on the first relevant event, so continuous events cannot postpone a reload indefinitely.
+- Events from the picker's own terminal are excluded to prevent reload loops.
+- The watcher posts reload requests to fzf over its Unix socket.
