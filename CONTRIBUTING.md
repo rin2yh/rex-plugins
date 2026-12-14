@@ -22,7 +22,7 @@ The pre-commit hook runs:
 
 Run it by hand with `.githooks/pre-commit`. The `commit-msg` hook runs Cocogitto.
 
-For pull requests, GitHub Actions runs two jobs on macOS 15. The `lint` job checks source files and PR commit messages. The `test` job runs the plugin tests with Rex.
+For pull requests, GitHub Actions runs two jobs. The `lint` job checks source files and PR commit messages on Ubuntu 26.04. The `test` job runs the plugin tests with Rex on macOS 15.
 
 ## Tests
 
