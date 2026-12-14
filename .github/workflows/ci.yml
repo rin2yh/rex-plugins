@@ -21,13 +21,11 @@ jobs:
         run: mise exec -- stylua --check lua
       - name: Run Lua diagnostics
         run: mise exec -- lua-language-server --check . --checklevel=Warning --logpath "$(mktemp -d)"
-      - name: Install commitlint
-        run: mise exec -- npm ci
       - name: Check PR commit messages
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: mise exec -- ./node_modules/.bin/commitlint --from "$BASE_SHA" --to "$HEAD_SHA" --verbose
+        run: mise exec -- cog check --ignore-merge-commits --ignore-fixup-commits "$BASE_SHA..$HEAD_SHA"
 
   test:
     runs-on: macos-15

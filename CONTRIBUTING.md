@@ -10,7 +10,6 @@ Tools are pinned in `mise.toml`. Install them and enable the git hooks:
 
 ```sh
 mise install
-mise exec -- npm ci
 git config core.hooksPath .githooks
 ```
 
@@ -21,7 +20,7 @@ The pre-commit hook runs:
 - `lua-language-server --check .` for lint
 - every `lua/*/test/run.sh`
 
-Run it by hand with `.githooks/pre-commit`. The `commit-msg` hook runs commitlint.
+Run it by hand with `.githooks/pre-commit`. The `commit-msg` hook runs Cocogitto.
 
 For pull requests, GitHub Actions runs two jobs on macOS 15. The `lint` job checks source files and PR commit messages. The `test` job runs the plugin tests with Rex.
 
