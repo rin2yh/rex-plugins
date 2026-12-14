@@ -23,9 +23,11 @@ The pre-commit hook runs:
 
 Run it by hand with `.githooks/pre-commit`. The `commit-msg` hook runs commitlint.
 
+GitHub Actions runs the same pre-commit checks on macOS 15 for pushes and pull requests.
+
 ## Tests
 
-Tests run on Rex's Lua through `rex do`, so the `rex` command must be installed.
+Tests run on Rex's Lua through `rex do`. Rex requires macOS 15 or later. Install it with `brew install --cask rex-app`.
 
 ```sh
 ./lua/rex_pack/test/run.sh

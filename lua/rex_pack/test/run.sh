@@ -16,10 +16,12 @@ mkdir -p "$src/lua/other"
 echo 'return {}' >"$src/lua/other/init.lua"
 git -C "$src" init -q
 git -C "$src" config uploadpack.allowFilter true
-git -C "$src" -c user.name=t -c user.email=t@t commit -q --allow-empty -m first
+git -C "$src" config user.name t
+git -C "$src" config user.email t@t
+git -C "$src" commit -q --allow-empty -m first
 first=$(git -C "$src" rev-parse HEAD)
 git -C "$src" add -A
-git -C "$src" -c user.name=t -c user.email=t@t commit -q -m second
+git -C "$src" commit -q -m second
 
 git -C "$src" tag v1 "$first"
 git -C "$src" tag -a v2 -m v2
