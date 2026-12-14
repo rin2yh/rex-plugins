@@ -34,7 +34,7 @@ local function picker_command()
     down = "down",
     up = "up",
     select = "accept",
-    toggle = "execute-silent(" .. LIST_COMMAND .. " toggle={5})+reload:" .. LIST_COMMAND,
+    toggle = "execute-silent(" .. LIST_COMMAND .. " toggle={5})+reload-sync:" .. LIST_COMMAND,
     filter = #filter_keys > 0 and "show-input+unbind(" .. filter_bindings .. ")" or "show-input",
     quit = "abort",
   }

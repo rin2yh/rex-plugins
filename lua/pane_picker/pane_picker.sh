@@ -11,7 +11,7 @@ watcher=$!
 trap 'kill "$watcher" 2>/dev/null; rm -f "$REX_PANE_FOLDS" "$REX_PANE_FOLDS.tmp" "$sock"' EXIT
 
 selected=$(
-  FZF_DEFAULT_COMMAND="$list" fzf --ansi --no-sort --track --id-nth=1,3 --delimiter='\t' --with-nth=6 --accept-nth=2,3,4 \
+  FZF_DEFAULT_COMMAND="$list" fzf --ansi --no-sort --delimiter='\t' --with-nth=6 --accept-nth=2,3,4 \
     --layout=reverse --info=inline-right --prompt='❯ ' --pointer='▶' --highlight-line \
     --footer-border=top \
     --listen-unsafe="$sock" --no-input "$@"

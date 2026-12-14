@@ -11,7 +11,7 @@ local function reload()
     "-XPOST",
     "http://fzf",
     "-d",
-    "reload:" .. rex.args.command,
+    "reload-sync:" .. rex.args.command,
   })
 end
 
