@@ -15,8 +15,12 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - uses: jdx/mise-action@v4.3.0
-      - name: Check source files
-        run: bash scripts/lint.sh
+      - name: Check for comments
+        run: bash scripts/check-comments.sh
+      - name: Check Lua formatting
+        run: mise exec -- stylua --check lua
+      - name: Run Lua diagnostics
+        run: mise exec -- lua-language-server --check . --checklevel=Warning --logpath "$(mktemp -d)"
       - name: Install commitlint
         run: mise exec -- npm ci
       - name: Check PR commit messages
@@ -35,4 +39,9 @@ jobs:
       - name: Install Rex
         run: brew install --cask rex-app
       - name: Run plugin tests
-        run: bash scripts/test.sh
+        run: |
+          for test_script in lua/*/test/run.sh; do
+            if [ -x "$test_script" ]; then
+              "$test_script"
+            fi
+          done

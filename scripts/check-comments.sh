@@ -15,6 +15,3 @@ if [ -n "$comments" ]; then
   echo "$comments" >&2
   exit 1
 fi
-
-mise exec -- stylua --check lua
-mise exec -- lua-language-server --check . --checklevel=Warning --logpath "$(mktemp -d)"

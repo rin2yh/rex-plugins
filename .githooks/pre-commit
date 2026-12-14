@@ -2,5 +2,16 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
-bash scripts/lint.sh
-bash scripts/test.sh
+bash scripts/check-comments.sh
+mise exec -- stylua --check lua
+mise exec -- lua-language-server --check . --checklevel=Warning --logpath "$(mktemp -d)"
+(
+  while IFS= read -r name; do
+    unset "$name"
+  done < <(git rev-parse --local-env-vars)
+  for t in lua/*/test/run.sh; do
+    if [ -x "$t" ]; then
+      "$t"
+    fi
+  done
+)
