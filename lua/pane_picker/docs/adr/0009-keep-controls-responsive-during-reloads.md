@@ -1,4 +1,4 @@
-# 9. Keep picker controls responsive during reloads
+# 9. Refresh the picker on demand
 
 ## Status
 
@@ -6,13 +6,14 @@ Accepted
 
 ## Context
 
-With field-based tracking enabled, fzf blocks keyboard input while it searches a reloaded list for the previously focused item. Listing panes can take time because it queries Rex across sessions. The focused item may also disappear between updates.
+Event-driven refreshes can start while the user is moving the cursor. With field-based tracking, fzf blocks controls while Rex queries every session. Dropping tracking lets the cursor land on a different item when the list changes.
 
 ## Decision
 
-Disable field-based tracking and use fzf's synchronous list replacement for both watcher and fold reloads. The replacement waits for the new list to finish loading, leaving the existing rows available for navigation in the meantime.
+Load the list on open and refresh it on request. Folding also requests a refresh so the list reflects the new fold state. Gather the updated list into a temporary snapshot in the background, then ask fzf to replace the list from that local file. Track session and tab rows by their own IDs and pane rows by block ID.
 
 ## Consequences
 
-- Users can move through the existing list while Rex prepares the next one.
-- After an update, the cursor can land on a different item if rows have moved or disappeared.
+- Session changes become visible when the user refreshes or reopens the picker.
+- The current list remains usable while Rex builds the next snapshot.
+- A row that still exists keeps focus even when its position changes.
