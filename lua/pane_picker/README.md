@@ -33,4 +33,5 @@ Default `keys`:
 
 ## Upgrading from pane_list
 
-Full checkouts still accept `main = "pane_list"` and existing `pane_list` action bindings. For sparse checkouts, set `subdir = "lua/pane_picker"` and `main = "pane_picker"` together when upgrading to a revision that includes the rename.
+Set `main = "pane_picker"` and update any custom action bindings to `pane_picker`.
+If you use a sparse checkout, set `subdir = "lua/pane_picker"` as well.

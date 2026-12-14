@@ -157,75 +157,67 @@ rex.action({
   end,
 })
 
-local function toggle_picker(ctx)
-  local here
-  local closed = {}
-  local missing = {}
-  for block_id in pairs(picker_blocks) do
-    missing[block_id] = true
-  end
-  for _, s in ipairs(list_sessions()) do
-    local view = rex.session.view({ session_id = s.session_id })
-    for _, w in ipairs(view and view.windows or {}) do
-      for _, layer in ipairs(w.layers or {}) do
-        for _, b in ipairs(layer.blocks or {}) do
-          if b.block_id == ctx.block_id then
-            here = w.window_id
-          end
-          local block_id = b.block_id
-          if picker_blocks[block_id] then
-            missing[block_id] = nil
-            if rex.call("block.close", { session_id = s.session_id, block_id = block_id }) then
-              picker_blocks[block_id] = nil
-              closed[w.window_id] = true
-            end
-          end
-        end
-      end
-    end
-    if s.session_id == ctx.session_id and not here then
-      here = view and view.active_window_id
-    end
-  end
-  for block_id in pairs(missing) do
-    picker_blocks[block_id] = nil
-  end
-  if closed[here] then
-    return
-  end
-  local picker, err = rex.session.new_layer({
-    session_id = ctx.session_id,
-    window_id = here,
-    bounds = config.bounds,
-    focus = true,
-    layout = {
-      block = {
-        flavor = "com.superlogical.terminal.shell",
-        label = LABEL,
-        options = {
-          command = { "bash", SCRIPT },
-          env = { REX_PANE_CLIENT = ctx.client_id, REX_PANE_KEYS = keys_env() },
-        },
-      },
-    },
-  })
-  if not picker then
-    error(err)
-  end
-  picker_blocks[picker.block_ids[1]] = true
-end
-
 rex.action({
   name = "pane_picker",
   title = "Toggle Pane Picker",
   keywords = "pane tab session claude agent sidebar",
-  run = toggle_picker,
-})
-
-rex.action({
-  name = "pane_list",
-  title = "Toggle Pane Picker (Legacy)",
-  run = toggle_picker,
+  run = function(ctx)
+    local here
+    local closed = {}
+    local missing = {}
+    for block_id in pairs(picker_blocks) do
+      missing[block_id] = true
+    end
+    for _, s in ipairs(list_sessions()) do
+      local view = rex.session.view({ session_id = s.session_id })
+      for _, w in ipairs(view and view.windows or {}) do
+        for _, layer in ipairs(w.layers or {}) do
+          for _, b in ipairs(layer.blocks or {}) do
+            if b.block_id == ctx.block_id then
+              here = w.window_id
+            end
+            local block_id = b.block_id
+            if picker_blocks[block_id] then
+              missing[block_id] = nil
+              if rex.call("block.close", { session_id = s.session_id, block_id = block_id }) then
+                picker_blocks[block_id] = nil
+                closed[w.window_id] = true
+              end
+            end
+          end
+        end
+      end
+      if s.session_id == ctx.session_id and not here then
+        here = view and view.active_window_id
+      end
+    end
+    for block_id in pairs(missing) do
+      picker_blocks[block_id] = nil
+    end
+    if closed[here] then
+      return
+    end
+    local picker, err = rex.session.new_layer({
+      session_id = ctx.session_id,
+      window_id = here,
+      bounds = config.bounds,
+      focus = true,
+      layout = {
+        block = {
+          flavor = "com.superlogical.terminal.shell",
+          label = LABEL,
+          options = {
+            command = { "bash", SCRIPT },
+            env = { REX_PANE_CLIENT = ctx.client_id, REX_PANE_KEYS = keys_env() },
+          },
+        },
+      },
+    })
+    if not picker then
+      error(err)
+    end
+    picker_blocks[picker.block_ids[1]] = true
+  end,
 })
 
 local M = {}
