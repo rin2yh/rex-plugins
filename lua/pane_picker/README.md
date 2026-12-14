@@ -33,5 +33,8 @@ Default `keys`:
 
 ## How it works
 
-When you pick a pane, the picker focuses it on the Rex server. It then uses
-Remote Control to switch the Rex app to the session and tab that contain it.
+```mermaid
+flowchart TD
+    A["Pick a pane"] --> B["Focus the selected pane"]
+    B -->|Remote Control| C["Switch the app to that pane's session and tab"]
+```
