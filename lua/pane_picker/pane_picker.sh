@@ -7,9 +7,10 @@ list='rex do "$REX_PANE_PICKER_DIR/list.lua"'
 sock="${TMPDIR:-/tmp/}rex-pane-picker-$$.sock"
 
 show_watcher_status() {
+  local footer_prefix="${PANE_PICKER_FOOTER:+$PANE_PICKER_FOOTER$'\n'}"
   while IFS= read -r message || [ -n "$message" ]; do
     curl -fs --unix-socket "$sock" --retry 5 --retry-all-errors --retry-delay 1 \
-      --data-raw "change-header:$message" http://fzf >/dev/null
+      --data-raw "change-footer:${footer_prefix}$message" http://fzf >/dev/null
   done
 }
 
@@ -20,7 +21,7 @@ trap 'kill "$watcher" 2>/dev/null; rm -f "$REX_PANE_FOLDS" "$REX_PANE_FOLDS.tmp"
 selected=$(
   FZF_DEFAULT_COMMAND="$list" fzf --ansi --no-sort --track --id-nth=1,3 --delimiter='\t' --with-nth=6 --accept-nth=2,3,4 \
     --layout=reverse --info=inline-right --prompt='❯ ' --pointer='▶' --highlight-line \
-    --footer-border=top \
+    --footer="${PANE_PICKER_FOOTER:-}" --footer-border=top \
     --listen-unsafe="$sock" --no-input "$@"
 )
 
