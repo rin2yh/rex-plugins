@@ -1,4 +1,5 @@
 local LABEL = "Panes"
+local picker_blocks = {}
 
 local SCRIPT = debug.getinfo(1, "S").source:match("^@?(.*/)") .. "pane_list.sh"
 
@@ -94,7 +95,7 @@ rex.action({
         local blocks, focused_block = {}, nil
         for _, layer in ipairs(w.layers or {}) do
           for _, b in ipairs(layer.blocks or {}) do
-            if b.label ~= LABEL then
+            if not picker_blocks[b.block_id] then
               table.insert(blocks, b)
               if b.block_id == w.focused_block_id then
                 focused_block = b
@@ -163,6 +164,10 @@ rex.action({
   run = function(ctx)
     local here
     local closed = {}
+    local missing = {}
+    for block_id in pairs(picker_blocks) do
+      missing[block_id] = true
+    end
     for _, s in ipairs(list_sessions()) do
       local view = rex.session.view({ session_id = s.session_id })
       for _, w in ipairs(view and view.windows or {}) do
@@ -171,9 +176,13 @@ rex.action({
             if b.block_id == ctx.block_id then
               here = w.window_id
             end
-            if b.label == LABEL then
-              rex.session.close_layer({ session_id = s.session_id, layer_id = layer.layer_id })
-              closed[w.window_id] = true
+            local block_id = b.block_id
+            if picker_blocks[block_id] then
+              missing[block_id] = nil
+              if rex.call("block.close", { session_id = s.session_id, block_id = block_id }) then
+                picker_blocks[block_id] = nil
+                closed[w.window_id] = true
+              end
             end
           end
         end
@@ -182,10 +191,13 @@ rex.action({
         here = view and view.active_window_id
       end
     end
+    for block_id in pairs(missing) do
+      picker_blocks[block_id] = nil
+    end
     if closed[here] then
       return
     end
-    rex.session.new_layer({
+    local picker, err = rex.session.new_layer({
       session_id = ctx.session_id,
       window_id = here,
       bounds = config.bounds,
@@ -201,6 +213,10 @@ rex.action({
         },
       },
     })
+    if not picker then
+      error(err)
+    end
+    picker_blocks[picker.block_ids[1]] = true
   end,
 })
 
