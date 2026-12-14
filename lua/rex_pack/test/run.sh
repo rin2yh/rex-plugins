@@ -26,4 +26,16 @@ git -C "$src" commit -q -m second
 git -C "$src" tag v1 "$first"
 git -C "$src" tag -a v2 -m v2
 sed "s|@REPO@|$repo|g; s|@WORK@|$work|g; s|@FIRST@|$first|g; s|@SECOND@|$(git -C "$src" rev-parse HEAD)|g" "$repo/lua/rex_pack/test/loader_test.lua" >"$work/test.lua"
-rex do "$work/test.lua"
+if rex do "$work/test.lua" 2>"$work/rex.stderr"; then
+  awk '
+    /^warn: rex_pack: none: clone failed:/ { expected = 1; next }
+    /^warn: rex_pack: hello: load failed:/ { expected = 1; next }
+    /^warn: rex_pack: conflict: ignoring rev v2: the clone is already at v1$/ { expected = 0; next }
+    /^warn: / { expected = 0 }
+    !expected { print }
+  ' "$work/rex.stderr" >&2
+else
+  status=$?
+  cat "$work/rex.stderr" >&2
+  exit "$status"
+fi
