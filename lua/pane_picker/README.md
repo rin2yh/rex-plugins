@@ -1,6 +1,6 @@
 # pane_picker
 
-Lists panes across all sessions and tabs in fzf, and jumps to the one you pick. The Activity sidebar only shows tabs, so this also finds panes inside split tabs.
+Pick a pane from any session or tab in fzf and jump to it. You can select individual panes in split tabs.
 
 Requires `fzf`.
 
@@ -17,9 +17,9 @@ require("rex_pack").setup({
 
 `opts` takes these keys:
 
-- `open_key`: the key that opens the list. Without it no key is bound; you can bind the `pane_picker` action yourself.
-- `bounds`: where the list appears, as fractions of the screen: `{ x, y, width, height }`. Defaults to `{ 0.25, 0.15, 0.5, 0.6 }`.
-- `keys`: key bindings inside the list. They are merged over the defaults; pass `false` to remove a default key.
+- `open_key`: the key that opens the picker. You can also bind the `pane_picker` action yourself.
+- `bounds`: where the picker appears, as fractions of the screen: `{ x, y, width, height }`. Defaults to `{ 0.25, 0.15, 0.5, 0.6 }`.
+- `keys`: key bindings inside the picker. They are merged over the defaults; pass `false` to remove a default key.
 
 Default `keys`:
 
