@@ -6,7 +6,7 @@ export REX_PANE_LIST_DIR="${BASH_SOURCE[0]%/*}"
 list='rex do "$REX_PANE_LIST_DIR/list.lua"'
 sock="${TMPDIR:-/tmp/}rex-pane-list-$$.sock"
 
-rex do --all "$REX_PANE_LIST_DIR/watch.lua" socket="$sock" command="$list" >/dev/null 2>&1 &
+rex do --all "$REX_PANE_LIST_DIR/watch.lua" socket="$sock" command="$list" >/dev/null &
 watcher=$!
 trap 'kill "$watcher" 2>/dev/null; rm -f "$REX_PANE_FOLDS" "$REX_PANE_FOLDS.tmp" "$sock"' EXIT
 
