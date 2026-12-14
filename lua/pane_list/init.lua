@@ -30,6 +30,14 @@ local function color(code, text)
   return string.format("%s[%sm%s%s[0m", ESC, code, text, ESC)
 end
 
+local function list_sessions()
+  local attached, err = rex.call("session.attach_all", { event_scope = "session" })
+  if not attached then
+    error(err)
+  end
+  return attached.sessions or {}
+end
+
 local function block_method(session_id, block_id, method)
   return rex.call("block.method", {
     session_id = session_id,
@@ -78,8 +86,7 @@ rex.action({
     local function marker(id)
       return collapsed[id] and "▸ " or "▾ "
     end
-    local list = rex.call("session.list") or { sessions = {} }
-    for _, s in ipairs(list.sessions) do
+    for _, s in ipairs(list_sessions()) do
       local view = rex.session.view({ session_id = s.session_id })
       local session_folded = collapsed[s.session_id]
       local session_line, tab_count = nil, 0
@@ -156,8 +163,7 @@ rex.action({
   run = function(ctx)
     local here
     local closed = {}
-    local list = rex.call("session.list") or { sessions = {} }
-    for _, s in ipairs(list.sessions) do
+    for _, s in ipairs(list_sessions()) do
       local view = rex.session.view({ session_id = s.session_id })
       for _, w in ipairs(view and view.windows or {}) do
         for _, layer in ipairs(w.layers or {}) do
