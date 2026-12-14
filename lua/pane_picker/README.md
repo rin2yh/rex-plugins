@@ -35,6 +35,9 @@ Default `keys`:
 
 ```mermaid
 flowchart TD
-    A["Pick a pane"] --> B["Focus the selected pane"]
-    B -->|Remote Control| C["Switch the app to that pane's session and tab"]
+    A["Open the picker"] --> B["Collect panes from all sessions and tabs"]
+    B --> C["Show the pane list"]
+    C --> D["Pick a pane"]
+    D --> E["Focus the selected pane"]
+    E -->|Remote Control| F["Switch the app to that pane's session and tab"]
 ```
