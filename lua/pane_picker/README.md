@@ -1,4 +1,4 @@
-# pane_list
+# pane_picker
 
 Lists panes across all sessions and tabs in fzf, and jumps to the one you pick. The Activity sidebar only shows tabs, so this also finds panes inside split tabs.
 
@@ -11,13 +11,13 @@ Requires `fzf`.
 
 ```lua
 require("rex_pack").setup({
-  { "rin2yh/rex-plugins", main = "pane_list", opts = { open_key = "cmd+p" } },
+  { "rin2yh/rex-plugins", main = "pane_picker", opts = { open_key = "cmd+p" } },
 })
 ```
 
 `opts` takes these keys:
 
-- `open_key`: the key that opens the list. Without it no key is bound; you can bind the `pane_list` action yourself.
+- `open_key`: the key that opens the list. Without it no key is bound; you can bind the `pane_picker` action yourself.
 - `bounds`: where the list appears, as fractions of the screen: `{ x, y, width, height }`. Defaults to `{ 0.25, 0.15, 0.5, 0.6 }`.
 - `keys`: key bindings inside the list. They are merged over the defaults; pass `false` to remove a default key.
 
@@ -30,3 +30,7 @@ Default `keys`:
 | `enter` | Jump to the selected pane |
 | `/` | Show the filter input |
 | `q` | Close |
+
+## Upgrading from pane_list
+
+Full checkouts still accept `main = "pane_list"` and existing `pane_list` action bindings. For sparse checkouts, set `subdir = "lua/pane_picker"` and `main = "pane_picker"` together when upgrading to a revision that includes the rename.

@@ -45,4 +45,4 @@ git tag -a v0.2.0 -m "v0.2.0"
 
 ## Commits
 
-Write commit messages, log messages, and test names in English. Use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) for commit messages, for example `fix(pane_list): preserve watcher errors`.
+Write commit messages, log messages, and test names in English. Use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) for commit messages, for example `fix(pane_picker): preserve watcher errors`.
