@@ -23,7 +23,7 @@ The pre-commit hook runs:
 
 Run it by hand with `.githooks/pre-commit`. The `commit-msg` hook runs commitlint.
 
-GitHub Actions runs the same pre-commit checks on macOS 15 for pushes and pull requests.
+GitHub Actions runs the same pre-commit checks on macOS 15 for pull requests.
 
 ## Tests
 
