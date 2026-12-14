@@ -37,7 +37,7 @@ local function picker_command()
     up = "up",
     select = "accept",
     toggle = "execute-silent(" .. LIST_COMMAND .. " toggle={5})+" .. REFRESH_ACTION,
-    filter = #filter_keys > 0 and "show-input+unbind(" .. filter_bindings .. ")" or "show-input",
+    filter = "toggle-track+show-input" .. (#filter_keys > 0 and "+unbind(" .. filter_bindings .. ")" or ""),
     quit = "abort",
     refresh = REFRESH_ACTION,
   }
@@ -57,7 +57,7 @@ local function picker_command()
       table.insert(command, "--bind=" .. key .. ":" .. action)
     end
   end
-  local back = #filter_keys > 0 and "hide-input+rebind(" .. filter_bindings .. ")" or "hide-input"
+  local back = "hide-input+toggle-track" .. (#filter_keys > 0 and "+rebind(" .. filter_bindings .. ")" or "")
   for _, key in ipairs({ "enter", "esc" }) do
     table.insert(
       command,
@@ -65,7 +65,7 @@ local function picker_command()
         .. string.format(
           [[%s:transform:[ "$FZF_INPUT_STATE" = enabled ] && printf %%s '%s' || printf %%s "$PANE_PICKER_%s"]],
           key,
-          back,
+          key == "enter" and "accept-non-empty" or back,
           key:upper()
         )
     )
@@ -76,7 +76,7 @@ local function picker_command()
       table.insert(footer, name:gsub("^%l", string.upper) .. ": " .. table.concat(footer_keys[name], "/"))
     end
   end
-  table.insert(command, "--footer=" .. table.concat(footer, " | "))
+  env.PANE_PICKER_FOOTER = table.concat(footer, " | ")
   return command, env
 end
 

@@ -11,7 +11,7 @@ trap 'rm -rf "$state"' EXIT
 selected=$(
   FZF_DEFAULT_COMMAND="$list" fzf --ansi --no-sort --track --id-nth=1,2,6 --delimiter='\t' --with-nth=7 --accept-nth=2,3,4 \
     --layout=reverse --info=inline-right --prompt='❯ ' --pointer='▶' --highlight-line \
-    --footer-border=top \
+    --footer="${PANE_PICKER_FOOTER:-}" --footer-border=top \
     --no-input "$@"
 )
 
