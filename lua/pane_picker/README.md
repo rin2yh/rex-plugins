@@ -30,8 +30,3 @@ Default `keys`:
 | `enter` | Jump to the selected pane |
 | `/` | Show the filter input |
 | `q` | Close |
-
-## Upgrading from pane_list
-
-Set `main = "pane_picker"` and update any custom action bindings to `pane_picker`.
-If you use a sparse checkout, set `subdir = "lua/pane_picker"` as well.
