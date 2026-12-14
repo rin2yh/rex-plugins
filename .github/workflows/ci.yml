@@ -16,7 +16,7 @@ jobs:
           persist-credentials: false
       - uses: jdx/mise-action@v4.3.0
       - name: Check for comments
-        run: bash scripts/check-comments.sh
+        run: ./scripts/check-comments.sh
       - name: Check Lua formatting
         run: mise exec -- stylua --check lua
       - name: Run Lua diagnostics
