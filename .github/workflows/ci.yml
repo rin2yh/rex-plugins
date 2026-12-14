@@ -6,15 +6,33 @@ permissions:
   contents: read
 
 jobs:
-  validate:
+  lint:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: jdx/mise-action@v4.3.0
+      - name: Check source files
+        run: bash scripts/lint.sh
+      - name: Install commitlint
+        run: mise exec -- npm ci
+      - name: Check PR commit messages
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: mise exec -- ./node_modules/.bin/commitlint --from "$BASE_SHA" --to "$HEAD_SHA" --verbose
+
+  test:
     runs-on: macos-15
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: jdx/mise-action@v4.3.0
       - name: Install Rex
         run: brew install --cask rex-app
-      - name: Run checks and tests
-        run: .githooks/pre-commit
+      - name: Run plugin tests
+        run: bash scripts/test.sh
