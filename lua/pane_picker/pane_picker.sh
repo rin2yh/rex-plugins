@@ -6,7 +6,14 @@ export REX_PANE_PICKER_DIR="${BASH_SOURCE[0]%/*}"
 list='rex do "$REX_PANE_PICKER_DIR/list.lua"'
 sock="${TMPDIR:-/tmp/}rex-pane-picker-$$.sock"
 
-rex do --all "$REX_PANE_PICKER_DIR/watch.lua" socket="$sock" command="$list" >/dev/null &
+show_watcher_status() {
+  while IFS= read -r message || [ -n "$message" ]; do
+    curl -fs --unix-socket "$sock" --retry 5 --retry-all-errors --retry-delay 1 \
+      --data-raw "change-header:$message" http://fzf >/dev/null
+  done
+}
+
+rex do --all "$REX_PANE_PICKER_DIR/watch.lua" socket="$sock" command="$list" >/dev/null 2> >(show_watcher_status) &
 watcher=$!
 trap 'kill "$watcher" 2>/dev/null; rm -f "$REX_PANE_FOLDS" "$REX_PANE_FOLDS.tmp" "$sock"' EXIT
 
