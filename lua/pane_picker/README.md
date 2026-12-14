@@ -33,8 +33,5 @@ Default `keys`:
 
 ## How it works
 
-The picker reads Rex's session and tab layouts and shows their panes in fzf.
-When you select a pane, `rex focus` tells the Rex server which pane to focus.
-The picker then runs `session.select` on the Rex client that opened it, so that
-client displays the selected session and tab. Remote Control lets the picker
-send that second command to the client.
+When you pick a pane, the picker focuses it on the Rex server. It then uses
+Remote Control to switch the Rex app to the session and tab that contain it.
