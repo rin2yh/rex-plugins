@@ -49,3 +49,5 @@ sequenceDiagram
     CLI->>CLI: Focus the pane on the Rex server
     CLI->>Client: Switch to its session and tab (Remote Control)
 ```
+
+The pane list and selection UI run in `fzf` inside an overlay in the Rex client.
