@@ -31,8 +31,6 @@ Default `keys`:
 | `/` | Show the filter input |
 | `q` | Close |
 
-While filtering, press Enter to jump to the highlighted result or Esc to return to navigation.
-
 ## How it works
 
 ```mermaid
