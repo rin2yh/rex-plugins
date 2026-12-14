@@ -36,15 +36,16 @@ Default `keys`:
 ```mermaid
 sequenceDiagram
     actor User
-    participant Picker
-    participant Server as Rex server
-    participant App as Rex app
+    participant Client as Rex client
+    participant CLI as Rex CLI
 
-    User->>Picker: Open the picker
-    Picker->>Server: Get panes from all sessions and tabs
-    Server-->>Picker: Return pane information
-    Picker-->>User: Show the pane list
-    User->>Picker: Select a pane
-    Picker->>Server: Focus the selected pane
-    Picker->>App: Switch to its session and tab (Remote Control)
+    User->>Client: Open the picker
+    Client->>CLI: Request the pane list
+    CLI->>CLI: Read panes across sessions and tabs from the Rex server
+    CLI-->>Client: Return the pane list
+    Client-->>User: Show the pane list
+    User->>Client: Select a pane
+    Client->>CLI: Pass the selection
+    CLI->>CLI: Focus the pane on the Rex server
+    CLI->>Client: Switch to its session and tab (Remote Control)
 ```
