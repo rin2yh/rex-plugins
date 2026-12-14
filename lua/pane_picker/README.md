@@ -5,7 +5,7 @@ Pick a pane from any session or tab in fzf and jump to it. You can select indivi
 Requires `fzf`.
 
 > [!IMPORTANT]
-> Enable **Remote Control** in Rex under **Settings → General → Client Info** so the picker can switch the app to the selected session and tab.
+> Enable **Remote Control** in Rex under **Settings → General → Client Info** to jump to the selected pane. See [How it works](#how-it-works).
 
 ## Usage
 
@@ -30,3 +30,11 @@ Default `keys`:
 | `enter` | Jump to the selected pane |
 | `/` | Show the filter input |
 | `q` | Close |
+
+## How it works
+
+The picker reads Rex's session and tab layouts and shows their panes in fzf.
+When you select a pane, `rex focus` tells the Rex server which pane to focus.
+The picker then runs `session.select` on the Rex client that opened it, so that
+client displays the selected session and tab. Remote Control lets the picker
+send that second command to the client.
