@@ -34,10 +34,17 @@ Default `keys`:
 ## How it works
 
 ```mermaid
-flowchart TD
-    A["Open the picker"] --> B["Collect panes from all sessions and tabs"]
-    B --> C["Show the pane list"]
-    C --> D["Pick a pane"]
-    D --> E["Focus the selected pane"]
-    E -->|Remote Control| F["Switch the app to that pane's session and tab"]
+sequenceDiagram
+    actor User
+    participant Picker
+    participant Server as Rex server
+    participant App as Rex app
+
+    User->>Picker: Open the picker
+    Picker->>Server: Get panes from all sessions and tabs
+    Server-->>Picker: Return pane information
+    Picker-->>User: Show the pane list
+    User->>Picker: Select a pane
+    Picker->>Server: Focus the selected pane
+    Picker->>App: Switch to its session and tab (Remote Control)
 ```
