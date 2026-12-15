@@ -13,8 +13,10 @@ presses while the query gathers pane metadata.
 ## Decision
 
 Fetch the fully expanded tree on open and on refresh. Publish each successful
-snapshot through fzf and render its visible rows using the current fold state.
-Handle folds locally so they do not need to wait for or cancel a Rex query.
+snapshot through fzf with both versions of each header, including its count,
+formatted by Lua. The refresh script selects visible rows and the matching
+header text from that snapshot. Fold actions can then finish locally without
+starting another Rex CLI process or cancelling a query already in flight.
 
 ## Consequences
 
