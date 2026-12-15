@@ -16,7 +16,9 @@ Show `Refreshing...` in the footer for the duration of the refresh.
 
 - The refresh binding cancels the previous background action, sets the footer to `Refreshing...`, and starts `refresh.sh`.
 - `refresh.sh` builds the snapshot in the background and, when it finishes, prints the actions that replace the list and restore the original key hints in one `bg-transform` output.
-- When the snapshot fails, `refresh.sh` prints only the action that restores the footer.
+- When the snapshot file cannot be created or the snapshot fails, `refresh.sh` prints only the action that restores the footer.
+- `change-footer` is the last action and uses the `change-footer:` form. The key hints come from user configuration and may contain `)`, which would end the parenthesized form early. The colon form takes the rest of the line as its argument.
+- When `refresh.sh` receives `TERM`, `INT` or `HUP`, it kills the Rex query it started and removes the snapshot. The query runs as a background job of a non-interactive shell, so it would otherwise keep running after the script is cancelled.
 - `refresh.sh` waits for at least `REX_PANE_PICKER_REFRESH_DELAY` seconds, 0.2 by default, before producing its output. Without a lower bound the common case finishes before a frame is drawn and the indicator never appears.
 
 The key hints come from `PANE_PICKER_FOOTER`, which the picker sets from the configured keys, so a user who rebinds keys still gets their own hints back.
