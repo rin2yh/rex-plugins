@@ -9,49 +9,72 @@ This repository is public.
 A screenshot must not show the user's own sessions, tabs, paths, or pane titles.
 Build a demo session and show only that.
 
-`$S` is the session scratchpad and `$SKILL` is this skill's directory.
+Set these first, from the repository root:
+
+```sh
+S=<session scratchpad>/pr-screenshots
+SKILL=$PWD/.claude/skills/pr-screenshots
+mkdir -p "$S"
+```
+
+Shell variables do not survive between tool calls.
+Save the IDs below to files in `$S` and read them back.
 
 ## 1. Build a demo session
 
 ```sh
-sid=$("$SKILL/scripts/demo-session.sh")
+"$SKILL/scripts/demo-session.sh" >"$S/sid"
 ```
 
 It creates a session named `demo` with three tabs whose names start with `demo`.
-Each pane shows a neutral title in `~`, so no shell prompt or private path appears.
+Each pane shows a neutral title and `~` as its directory.
+pane_picker shows the cwd of a pane, so the script starts every pane in `$HOME`.
 Add panes, folds, or states that the change needs to show.
 
 ## 2. Prepare the before and after code
 
-- Before: `mkdir -p "$S/before" && git archive main lua/<plugin> | tar -x -C "$S/before"`
-- After: `$PWD/lua/<plugin>`
+Check out the PR for the after code.
+Take the before code from the PR's base branch.
 
-## 3. Run both versions in hidden tabs
+```sh
+gh pr checkout <number>
+base=$(gh pr view <number> --json baseRefName -q .baseRefName)
+git fetch origin "$base"
+mkdir -p "$S/before" && git archive "origin/$base" lua/<plugin> | tar -x -C "$S/before"
+```
+
+## 3. Run both versions in background tabs
 
 Run the plugin's script directly so each tab uses its own copy of the code.
-Copy the environment and fzf bindings from `picker_command()` in each version's `init.lua`.
-Pass `--query=demo` to hide every line outside the demo session.
+Copy only the environment and fzf bindings needed to reach the state.
+Take them from `picker_command()` in each version's `init.lua`.
+Filter to the demo session with `--exact --query=demo`.
 Stretch any delay that makes the state short-lived.
 
 For pane_picker, `scripts/run-pane-picker.sh` does this.
 Its arguments are the plugin directory and the `r` binding.
-Take `$BEFORE_ACTION` and `$AFTER_ACTION`, such as `REFRESH_ACTION`, from each `init.lua`.
 When the change touches other bindings or the environment, copy the script to `$S` and edit the copy.
 
+Take the binding from each `init.lua`, such as `REFRESH_ACTION`.
+Keep it in single quotes so `$REX_PANE_PICKER_DIR` is expanded by fzf, not by your shell.
+
 ```sh
-before=$(rex window new before --focus=false --json -- "$SKILL/scripts/run-pane-picker.sh" "$S/before/lua/pane_picker" "$BEFORE_ACTION" | jq -r '.block_ids[0]')
-after=$(rex window new after --focus=false --json -- "$SKILL/scripts/run-pane-picker.sh" "$PWD/lua/pane_picker" "$AFTER_ACTION" | jq -r '.block_ids[0]')
+action() { sed -n "s/^local REFRESH_ACTION = '\(.*\)'\$/\1/p" "$1/init.lua"; }
+rex window new before --focus=false --json -- "$SKILL/scripts/run-pane-picker.sh" "$S/before/lua/pane_picker" "$(action "$S/before/lua/pane_picker")" | jq -r '.block_ids[0]' >"$S/before.id"
+rex window new after --focus=false --json -- "$SKILL/scripts/run-pane-picker.sh" "$PWD/lua/pane_picker" "$(action "$PWD/lua/pane_picker")" | jq -r '.block_ids[0]' >"$S/after.id"
 ```
+
+The tabs open in the current session without taking focus.
 
 ## 4. Drive both into the same state and capture
 
-```sh
-for b in "$before" "$after"; do rex send-key -b "$b" r; done
-rex capture -b "$before" --format=html >"$S/before.html"
-rex capture -b "$after" --format=html >"$S/after.html"
-```
+Send the keys, then wait until the plain text shows the state before taking the HTML.
 
-Check the plain text first with `rex capture -b "$after" --trim`.
+```sh
+for f in before after; do rex send-key -b "$(cat "$S/$f.id")" r; done
+until rex capture -b "$(cat "$S/after.id")" --trim | grep -q 'Refreshing...'; do sleep 0.2; done
+for f in before after; do rex capture -b "$(cat "$S/$f.id")" --format=html >"$S/$f.html"; done
+```
 
 ## 5. Render to PNG
 
@@ -90,7 +113,11 @@ cd "$S/pr" && gh pr edit <number> --body-file body.md --attach ./before.png --at
 ## 7. Clean up
 
 ```sh
-rex send-key -b "$before" q
-rex send-key -b "$after" q
-rex session kill "$sid"
+for f in before after; do rex send-key -b "$(cat "$S/$f.id")" q; done
+rex session kill "$(cat "$S/sid")"
+pgrep -fl 'pane_picker.sh|refresh.sh|sleep 3600'
 ```
+
+A picker process can outlive its tab, and `send-key` then fails with `not found`.
+Kill any PID that `pgrep` still lists.
+Switch back to the branch you were on before `gh pr checkout`.
