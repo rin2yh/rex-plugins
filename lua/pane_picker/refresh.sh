@@ -18,7 +18,7 @@ worker_status=$?
 trap - TERM INT HUP
 
 if [ "$worker_status" -eq 0 ]; then
-  printf 'reload-sync(snapshot="$REX_PANE_PICKER_STATE/%s"; cat "$snapshot"; rm -f "$snapshot")+change-footer:%s\n' \
+  printf 'execute-silent(mv "$REX_PANE_PICKER_STATE/%s" "$REX_PANE_PICKER_STATE/list")+reload-sync(bash "$REX_PANE_PICKER_DIR/render.sh")+change-footer:%s\n' \
     "${snapshot##*/}" "$PANE_PICKER_FOOTER"
 else
   rm -f "$snapshot"

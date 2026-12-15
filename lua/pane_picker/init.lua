@@ -16,7 +16,7 @@ local config = {
   },
 }
 
-local LIST_COMMAND = 'rex do "$REX_PANE_PICKER_DIR/list.lua"'
+local TOGGLE_ACTION = 'transform:bash "$REX_PANE_PICKER_DIR/render.sh" {1} {5}'
 local REFRESH_ACTION = 'bg-cancel+change-footer(Refreshing...)+bg-transform:bash "$REX_PANE_PICKER_DIR/refresh.sh"'
 
 local function picker_command()
@@ -36,12 +36,12 @@ local function picker_command()
     down = "down",
     up = "up",
     select = "accept",
-    toggle = "execute-silent(" .. LIST_COMMAND .. " toggle={5})+" .. REFRESH_ACTION,
+    toggle = TOGGLE_ACTION,
     filter = "toggle-track+show-input" .. (#filter_keys > 0 and "+unbind(" .. filter_bindings .. ")" or ""),
     quit = "abort",
     refresh = REFRESH_ACTION,
   }
-  local command = { "bash", SCRIPT }
+  local command = { "bash", SCRIPT, "--bind=start:" .. REFRESH_ACTION }
   local env = { PANE_PICKER_ENTER = "ignore", PANE_PICKER_ESC = "ignore" }
   for _, key in ipairs(keys) do
     local name = config.keys[key]
