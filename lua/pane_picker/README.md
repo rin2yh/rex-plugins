@@ -37,7 +37,7 @@ The picker loads the pane list when opened. Press `r` to pick up changes while i
 
 ## Model labels
 
-Set `model` in the plugin's `opts`. A table enables model labels and maps reported model IDs to display names. Set an entry to `false` to hide that model. IDs without an entry are displayed as reported.
+Set `model` in the plugin's `opts`. The picker shows the tool, model, and available effort on a second line. The pane state and working directory stay on the first line. A table enables model labels and maps reported model IDs to display names. Set an entry to `false` to hide that model. IDs without an entry are displayed as reported.
 
 ```lua
 model = {
@@ -66,7 +66,7 @@ For each event, add a command hook like this to its list under `hooks`:
 }
 ```
 
-Restart the agent after adding the hooks. In Codex, review and trust the hooks when prompted. Codex reports model switches on the next prompt. Claude Code reports the switch as it happens. Reloading the Rex configuration clears reported models until the next hook runs.
+Restart the agent after adding the hooks. In Codex, review and trust the hooks when prompted. Codex reports model switches on the next prompt. Claude Code reports the switch as it happens. When an agent does not include effort in its hook payload, the hook can use the latest matching Codex turn context in the supplied transcript. The effort is omitted when unavailable. Reloading the Rex configuration clears reported models until the next hook runs.
 
 ## How it works
 

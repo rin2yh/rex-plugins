@@ -1,6 +1,7 @@
 local LABEL = "Panes"
 local picker_blocks = {}
 local reported_models = {}
+local agent_names = { codex = "Codex", claude = "Claude Code", ["claude-code"] = "Claude Code" }
 
 local SCRIPT = debug.getinfo(1, "S").source:match("^@?(.*/)") .. "pane_picker.sh"
 
@@ -139,7 +140,15 @@ local function describe_block(session_id, block)
         label = config.model[model.id]
       end
       if type(label) == "string" then
-        pane.model = label:gsub("%c", "")
+        local model_label = label:gsub("%c", "")
+        if model_label ~= "" then
+          local app = (r and (r.effective_app or r.app)) or owner.name
+          local fields = { agent_names[app] or app:gsub("%c", ""), color("36", model_label) }
+          if model.effort and model.effort ~= "" then
+            fields[#fields + 1] = color("2", model.effort:gsub("%c", ""))
+          end
+          pane.agent_info = "        " .. table.concat(fields, "  ")
+        end
       end
     end
     if fg and fg.cwd and not pane.detail then
@@ -153,7 +162,7 @@ end
 rex.action({
   name = "pane_picker_report_model",
   title = "Report a Model to the Pane Picker",
-  args = { model = "string?" },
+  args = { model = "string?", effort = "string?" },
   run = function(ctx, args)
     if not config.model or not ctx.block_id then
       return
@@ -166,7 +175,7 @@ rex.action({
     local p = block_method(ctx.session_id, ctx.block_id, "process")
     local owner = p and p.foreground
     if owner then
-      reported_models[ctx.block_id] = { id = model, pid = owner.pid, name = owner.name }
+      reported_models[ctx.block_id] = { id = model, effort = args.effort, pid = owner.pid, name = owner.name }
     end
   end,
 })
@@ -196,7 +205,7 @@ rex.action({
       local expanded = color(style, indent .. "▾ " .. label)
       if snapshot then
         local escaped = folded:gsub("%%", "%%25"):gsub("\t", "%%09")
-        row_prefix = row_prefix .. escaped .. "\t"
+        row_prefix = row_prefix .. escaped .. "\t\t"
       end
       return row_prefix .. expanded
     end
@@ -250,14 +259,14 @@ rex.action({
               if pane.state then
                 text = text .. " " .. color(pane.state == "working" and "33" or "32", pane.state)
               end
-              if pane.model and pane.model ~= "" then
-                text = text .. " " .. color("36", pane.model)
-              end
               if pane.detail then
                 text = text .. " " .. color("2", pane.detail)
               end
               local row_prefix = prefix("pane", s.session_id, w.window_id, pane.id, w.window_id)
-              lines[#lines + 1] = row_prefix .. (snapshot and "\t" or "") .. text
+              if snapshot then
+                row_prefix = row_prefix .. "\t" .. (pane.agent_info or "") .. "\t"
+              end
+              lines[#lines + 1] = row_prefix .. text
             end
           end
         end

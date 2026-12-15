@@ -18,7 +18,7 @@ case "${1:-}" in
   render)
     awk -F '\t' '
       FILENAME == ARGV[1] { folded[$0] = 1; next }
-      NF < 8 || ($1 != "session" && $2 in folded) || ($1 == "pane" && $4 in folded) { next }
+      NF < 9 || ($1 != "session" && $2 in folded) || ($1 == "pane" && $4 in folded) { next }
       {
         prefix = $1 FS $2 FS $3 FS $4 FS $5 FS $6 FS
         if ($1 != "pane" && $5 in folded) {
@@ -26,9 +26,10 @@ case "${1:-}" in
           gsub(/%09/, FS, text)
           gsub(/%25/, "%", text)
         } else {
-          text = substr($0, length(prefix) + length($7) + 2)
+          text = substr($0, length(prefix) + length($7) + length($8) + 3)
+          if ($8 != "") text = text "\n" $8
         }
-        print prefix text
+        printf "%s%c", prefix text, 0
       }
     ' "$REX_PANE_FOLDS" "$REX_PANE_PICKER_STATE/list"
     exit
