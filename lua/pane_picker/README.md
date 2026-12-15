@@ -20,6 +20,7 @@ require("rex_pack").setup({
 - `open_key`: the key that opens the picker. You can also bind the `pane_picker` action yourself.
 - `bounds`: where the picker appears, as fractions of the screen: `{ x, y, width, height }`. Defaults to `{ 0.25, 0.15, 0.5, 0.6 }`.
 - `keys`: key bindings inside the picker. They are merged over the defaults; pass `false` to remove a default key.
+- `model`: set to `true` to show reported model IDs, or use a table to customize the labels. Defaults to `false`. See [Model labels](#model-labels).
 
 Default `keys`:
 
@@ -33,6 +34,39 @@ Default `keys`:
 | `q` | Close |
 
 The picker loads the pane list when opened. Press `r` to pick up changes while it is open.
+
+## Model labels
+
+Set `model` in the plugin's `opts`. A table enables model labels and maps reported model IDs to display names. Set an entry to `false` to hide that model. IDs without an entry are displayed as reported.
+
+```lua
+model = {
+  ["gpt-5.4"] = "GPT-5.4",
+  ["gpt-5.4-mini"] = false,
+}
+```
+
+To report model IDs, add the bundled shell script as a command hook in the agent's settings. Use an absolute path to `lua/pane_picker/model-status.sh` in your checkout. The hook requires `jq` and runs in a Rex terminal. It leaves the agent's status and status message available for display.
+
+| Agent | Settings file | Events for the command hook |
+| --- | --- | --- |
+| [Codex](https://learn.chatgpt.com/docs/hooks) | `~/.codex/hooks.json` | `SessionStart`, `UserPromptSubmit`, `Stop`, `SessionEnd` |
+| [Claude Code](https://code.claude.com/docs/en/hooks) | `~/.claude/settings.json` | `SessionStart`, `PostModelSwitch`, `SessionEnd` |
+
+For each event, add a command hook like this to its list under `hooks`:
+
+```json
+{
+  "hooks": [
+    {
+      "type": "command",
+      "command": "bash '/absolute/path/to/lua/pane_picker/model-status.sh'"
+    }
+  ]
+}
+```
+
+Restart the agent after adding the hooks. In Codex, review and trust the hooks when prompted. Codex reports model switches on the next prompt. Claude Code reports the switch as it happens. Reloading the Rex configuration clears reported models until the next hook runs.
 
 ## How it works
 

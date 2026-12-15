@@ -1,10 +1,12 @@
 local LABEL = "Panes"
 local picker_blocks = {}
+local reported_models = {}
 
 local SCRIPT = debug.getinfo(1, "S").source:match("^@?(.*/)") .. "pane_picker.sh"
 
 local config = {
   bounds = { 0.25, 0.15, 0.5, 0.6 },
+  model = false,
   keys = {
     j = "down",
     k = "up",
@@ -125,10 +127,21 @@ local function describe_block(session_id, block)
   local title = t and t.title ~= "" and t.title
   pane.state = r and r.state
   pane.detail = r and r.msg
+  local model = config.model and reported_models[block.block_id]
   local fg
-  if not (title and pane.detail) then
+  if model or not (title and pane.detail) then
     local p = block_method(session_id, block.block_id, "process")
     fg = p and (p.foreground or (p.ancestors and p.ancestors[1]))
+    local owner = p and p.foreground
+    if model and owner and owner.pid == model.pid and owner.name == model.name then
+      local label = model.id
+      if type(config.model) == "table" and config.model[model.id] ~= nil then
+        label = config.model[model.id]
+      end
+      if type(label) == "string" then
+        pane.model = label:gsub("%c", "")
+      end
+    end
     if fg and fg.cwd and not pane.detail then
       pane.detail = fg.cwd:gsub("^" .. (p.home or "~"), "~")
     end
@@ -136,6 +149,27 @@ local function describe_block(session_id, block)
   pane.title = title or (fg and fg.name) or pane.title
   return pane
 end
+
+rex.action({
+  name = "pane_picker_report_model",
+  title = "Report a Model to the Pane Picker",
+  args = { model = "string?" },
+  run = function(ctx, args)
+    if not config.model or not ctx.block_id then
+      return
+    end
+    local model = args and args.model
+    if not model then
+      reported_models[ctx.block_id] = nil
+      return
+    end
+    local p = block_method(ctx.session_id, ctx.block_id, "process")
+    local owner = p and p.foreground
+    if owner then
+      reported_models[ctx.block_id] = { id = model, pid = owner.pid, name = owner.name }
+    end
+  end,
+})
 
 rex.action({
   name = "pane_picker_lines",
@@ -148,6 +182,7 @@ rex.action({
       collapsed[id] = true
     end
     local lines = {}
+    local live_blocks = {}
     local function prefix(kind, session_id, window_id, block_id, fold_id)
       local identity = kind == "pane" and block_id or fold_id
       local fields = { kind, session_id, block_id, window_id, fold_id, identity, "" }
@@ -173,6 +208,7 @@ rex.action({
         local blocks, focused_block = {}, nil
         for _, layer in ipairs(w.layers or {}) do
           for _, b in ipairs(layer.blocks or {}) do
+            live_blocks[b.block_id] = true
             if not picker_blocks[b.block_id] then
               table.insert(blocks, b)
               if b.block_id == w.focused_block_id then
@@ -214,6 +250,9 @@ rex.action({
               if pane.state then
                 text = text .. " " .. color(pane.state == "working" and "33" or "32", pane.state)
               end
+              if pane.model and pane.model ~= "" then
+                text = text .. " " .. color("36", pane.model)
+              end
               if pane.detail then
                 text = text .. " " .. color("2", pane.detail)
               end
@@ -226,6 +265,11 @@ rex.action({
       if session_line then
         local label = "■ " .. (s.label or "session")
         lines[session_line] = header(session_prefix, "1;35", "", label, tab_count .. " tabs", session_folded)
+      end
+    end
+    for block_id in pairs(reported_models) do
+      if not live_blocks[block_id] then
+        reported_models[block_id] = nil
       end
     end
     return table.concat(lines, "\n")
@@ -302,6 +346,7 @@ local M = {}
 function M.setup(opts)
   opts = opts or {}
   config.bounds = opts.bounds or config.bounds
+  config.model = opts.model or false
   for key, action in pairs(opts.keys or {}) do
     config.keys[key] = action
   end
