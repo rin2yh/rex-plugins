@@ -13,15 +13,12 @@ Build a demo session and show only that.
 
 ## 1. Build a demo session
 
-Start every name with `demo`.
-Each pane sets a neutral title and sleeps, so no shell prompt appears.
-
 ```sh
-sid=$(rex new demo --window demo-api --shell=none -- bash -c 'printf "\033]0;demo-api: npm run dev\007"; exec sleep 3600')
-rex window new demo-web -s "$sid" --focus=false --shell=none -- bash -c 'printf "\033]0;demo-web: vite\007"; exec sleep 3600'
-rex window new demo-db -s "$sid" --focus=false --shell=none -- bash -c 'printf "\033]0;demo-db: psql\007"; exec sleep 3600'
+sid=$("$SKILL/scripts/demo-session.sh")
 ```
 
+It creates a session named `demo` with three tabs whose names start with `demo`.
+Each pane shows a neutral title in `~`, so no shell prompt or private path appears.
 Add panes, folds, or states that the change needs to show.
 
 ## 2. Prepare the before and after code
@@ -36,21 +33,15 @@ Copy the environment and fzf bindings from `picker_command()` in each version's 
 Pass `--query=demo` to hide every line outside the demo session.
 Stretch any delay that makes the state short-lived.
 
-For pane_picker, write `$S/run_picker.sh`:
-
-```sh
-#!/usr/bin/env bash
-export PANE_PICKER_FOOTER='Select: enter | Toggle: space | Filter: / | Refresh: r | Quit: q'
-export REX_PANE_PICKER_REFRESH_DELAY=30
-exec bash "$1/pane_picker.sh" --query=demo --bind=j:down --bind=k:up --bind=q:abort --bind="r:$2"
-```
-
-```sh
-before=$(rex window new before --focus=false --json -- "$S/run_picker.sh" "$S/before/lua/pane_picker" "$BEFORE_ACTION" | jq -r '.block_ids[0]')
-after=$(rex window new after --focus=false --json -- "$S/run_picker.sh" "$PWD/lua/pane_picker" "$AFTER_ACTION" | jq -r '.block_ids[0]')
-```
-
+For pane_picker, `scripts/run-pane-picker.sh` does this.
+Its arguments are the plugin directory and the `r` binding.
 Take `$BEFORE_ACTION` and `$AFTER_ACTION`, such as `REFRESH_ACTION`, from each `init.lua`.
+When the change touches other bindings or the environment, copy the script to `$S` and edit the copy.
+
+```sh
+before=$(rex window new before --focus=false --json -- "$SKILL/scripts/run-pane-picker.sh" "$S/before/lua/pane_picker" "$BEFORE_ACTION" | jq -r '.block_ids[0]')
+after=$(rex window new after --focus=false --json -- "$SKILL/scripts/run-pane-picker.sh" "$PWD/lua/pane_picker" "$AFTER_ACTION" | jq -r '.block_ids[0]')
+```
 
 ## 4. Drive both into the same state and capture
 
