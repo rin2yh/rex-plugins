@@ -26,12 +26,12 @@ directories. Rex associates the report with the owning process, so exited
 instances and closed panes are excluded. The resumed process uses Codex's
 current configuration and waits for input.
 
-Check the transcript exists before reporting a conversation. A fresh session
-can have an ID before it has a transcript. Clear the previous report when a session-start hook arrives without a
-transcript. Also report at prompt submission and turn completion. Rex opens
-a shell for a pane without a valid record.
+Pin the restore target for the life of the process. Prefer the ID from an
+explicit `codex resume <conversation-id>` launch. For a plain launch, pin
+the first conversation ID supplied by a hook, even if the transcript has
+yet to be written. Codex can defer the initial hook until the first prompt.
+Require a saved transcript before sending a report. A later in-app switch
+does not overwrite the target.
 
 Enable detection for the built-in Codex rule so Rex can save a running
-`codex resume <conversation-id>` again before the next prompt. Codex can
-defer the session-start hook until that prompt. An in-app switch during this
-interval can leave the previous command or report in effect.
+`codex resume <conversation-id>` again before the next prompt.

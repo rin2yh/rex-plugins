@@ -7,7 +7,7 @@ ready for input. Codex uses its current model and approval settings.
 ## Setup
 
 Use Rex 1.0.1 or later with its built-in Codex resume rule, Codex CLI with
-hooks enabled, and Python 3. This integration has been tested on macOS.
+hooks enabled, and Python 3.6 or later. This integration has been tested on macOS.
 
 Add the following to Rex's `init.lua` after adding this repository to
 `package.path` as shown in the [repository README](../../README.md). With
@@ -76,10 +76,12 @@ When a pane has no eligible conversation, Rex restores it as a shell.
 Rex also detects an explicit `codex resume <id>` command so a restored
 conversation can survive another restart without a new prompt.
 
-Codex CLI 0.175.0 defers its session-start hook until the first submitted
-prompt. If you switch conversations inside the TUI and restart Rex before
-submitting a prompt, Rex can still restore the previously registered
-conversation.
+Each Codex process keeps one restore target. An explicit
+`codex resume <id>` targets that ID. A plain `codex` launch uses the first
+conversation ID its hooks report. Switching conversations inside the TUI
+leaves the restore target in place. Codex CLI 0.175.0 defers its initial
+hook until the first submitted prompt, so a switch before that prompt may
+determine the initial target of a plain launch.
 
 To inspect a pane's saved command, run
 `rex block call -s SESSION -b BLOCK program_resume_records` with that pane's
