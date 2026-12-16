@@ -2,7 +2,7 @@
 
 ## Status
 
-Superseded by [Refresh the picker on demand](20261214T141308Z-keep-controls-responsive-during-reloads.md), which removed the event watcher.
+Superseded by [Refresh the picker on demand](../20261214T141308Z-keep-controls-responsive-during-reloads.md), which removed the event watcher.
 
 ## Context
 

@@ -36,13 +36,15 @@ Tests run on Rex's Lua through `rex do`. Rex requires macOS 15 or later. Install
 
 Do not write comments in code. Record accepted decisions and the reasons for choosing them over alternatives in `lua/<name>/docs/adr/YYYYMMDDTHHMMSSZ-title.md`.
 
-Record proposals that were never adopted as `Rejected` ADRs in the plugin's
-`lua/<name>/docs/adr/rejected/` directory. Read only the ADRs directly under
-`docs/adr/` during routine work. Consult `rejected/` only to find out why a
-proposal was rejected.
+Keep `Rejected` and `Superseded` ADRs in the plugin's
+`lua/<name>/docs/adr/archived/` directory. Mark a proposal that was never
+adopted as `Rejected` and record why it was rejected. When a later ADR
+replaces an accepted decision, mark the earlier ADR `Superseded` and link
+to its replacement.
 
-If a later ADR replaces an accepted decision, mark the earlier ADR
-`Superseded`, link to its replacement, and keep it directly under `docs/adr/`.
+Read only the ADRs directly under `docs/adr/` during routine work. Consult
+`archived/` when investigating why a proposal was rejected or how an earlier
+decision was replaced.
 
 Generate the UTC timestamp when you draft the ADR with `date -u +%Y%m%dT%H%M%SZ`.
 Use a short, hyphenated title in the filename and the decision title in the heading.
