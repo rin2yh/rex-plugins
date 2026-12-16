@@ -1,4 +1,4 @@
-# Codex Autoresume
+# Codex Autoresume (Beta)
 
 Restore interactive Codex CLI conversations when the Rex server restarts.
 Each saved conversation opens in its original pane and working directory,
