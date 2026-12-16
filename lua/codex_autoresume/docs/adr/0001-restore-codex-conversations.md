@@ -39,3 +39,15 @@ Enable detection for the built-in Codex rule so Rex can save a running
 The hook uses POSIX shell and macOS system tools for process inspection,
 file operations, and resume reports. Use `jq` to decode Codex's JSON input
 so paths and other fields keep their JSON escaping semantics.
+
+### Hook runtime
+
+Keep the hook in POSIX `sh` so it runs without a standalone Lua interpreter.
+The hook starts in the Codex process tree, where it can identify its parent,
+locate the foreground terminal, and sign and write the report using the token
+inherited from that terminal.
+
+Rex's embedded Lua runs on the server. Moving the hook there would require an
+extra request to pass process and terminal context from Codex. Keep terminal
+reporting and token handling in the local hook. Use Rex's Lua configuration
+to enable detection of running `codex resume` commands.
