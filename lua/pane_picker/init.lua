@@ -12,6 +12,7 @@ local config = {
     enter = "select",
     ["/"] = "filter",
     q = "quit",
+    esc = "quit",
     r = "refresh",
   },
 }

@@ -30,15 +30,15 @@ Default `keys`:
 | `enter` | `select` | Jump to the selected pane |
 | `/` | `filter` | Show the filter input |
 | `r` | `refresh` | Reload the pane list |
-| `q` | `quit` | Close |
+| `q` / `esc` | `quit` | Close |
 
-For example, to close with `esc` and move with `ctrl-n` / `ctrl-p`:
+For example, to keep `esc` from closing the picker and move with `ctrl-n` / `ctrl-p`:
 
 ```lua
-opts = { keys = { esc = "quit", ["ctrl-n"] = "down", ["ctrl-p"] = "up" } }
+opts = { keys = { esc = false, ["ctrl-n"] = "down", ["ctrl-p"] = "up" } }
 ```
 
-In the filter input, type to filter. `enter` jumps and `esc` hides the input. Other keys in `keys` do nothing there, except letters like `j` and `q`, which are typed.
+In the filter input, type to filter. `enter` jumps and `esc` hides the input. Press `esc` again to close. Other keys in `keys` do nothing there, except letters like `j` and `q`, which are typed.
 
 The list loads when the picker opens. Press `r` to reload it.
 
