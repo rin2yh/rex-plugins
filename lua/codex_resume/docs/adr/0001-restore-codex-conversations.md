@@ -35,3 +35,7 @@ does not overwrite the target.
 
 Enable detection for the built-in Codex rule so Rex can save a running
 `codex resume <conversation-id>` again before the next prompt.
+
+The hook uses POSIX shell and macOS system tools for process inspection,
+file operations, and resume reports. Use `jq` to decode Codex's JSON input
+so paths and other fields keep their JSON escaping semantics.

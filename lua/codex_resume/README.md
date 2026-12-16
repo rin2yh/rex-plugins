@@ -7,7 +7,7 @@ ready for input. Codex uses its current model and approval settings.
 ## Setup
 
 Use Rex 1.0.1 or later with its built-in Codex resume rule, Codex CLI with
-hooks enabled, and Python 3.6 or later. This integration has been tested on macOS.
+hooks enabled, and `jq` on the hook's `PATH`. The hook runs with macOS system tools.
 
 Add the following to Rex's `init.lua` after adding this repository to
 `package.path` as shown in the [repository README](../../README.md). With
@@ -40,7 +40,7 @@ existing hooks. Use the corresponding `hooks.json` if you set `CODEX_HOME`.
         "hooks": [
           {
             "type": "command",
-            "command": "python3 '/path/to/rex-plugins/lua/codex_resume/report.py'"
+            "command": "/bin/sh '/path/to/rex-plugins/lua/codex_resume/report.sh'"
           }
         ]
       }
@@ -50,7 +50,7 @@ existing hooks. Use the corresponding `hooks.json` if you set `CODEX_HOME`.
         "hooks": [
           {
             "type": "command",
-            "command": "python3 '/path/to/rex-plugins/lua/codex_resume/report.py'"
+            "command": "/bin/sh '/path/to/rex-plugins/lua/codex_resume/report.sh'"
           }
         ]
       }
@@ -60,7 +60,7 @@ existing hooks. Use the corresponding `hooks.json` if you set `CODEX_HOME`.
         "hooks": [
           {
             "type": "command",
-            "command": "python3 '/path/to/rex-plugins/lua/codex_resume/report.py'"
+            "command": "/bin/sh '/path/to/rex-plugins/lua/codex_resume/report.sh'"
           }
         ]
       }
