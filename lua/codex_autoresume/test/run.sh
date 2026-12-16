@@ -59,4 +59,20 @@ wire=$(resume_report 42 "$session_id")
 body='pid=42:time=123:argv=Y29kZXg=,cmVzdW1l,MDEyMzQ1NjctODlhYi00ZGVmLThhYmMtMDEyMzQ1Njc4OWFi'
 mac=$(printf '%s:%s' "$body" "$OSC7577_TOKEN" | shasum -a 256)
 assert_equal "$wire" "$(printf '\033]7577;%s:mac=%s\007' "$body" "${mac%% *}")"
+head -n 1 ../check.sh > "$test_dir/rex"
+cat >> "$test_dir/rex" <<'EOF_REX'
+[ "$*" = "block call -s session -b block program_resume_records" ] || exit 2
+printf '%s\n' "$RECORDS"
+EOF_REX
+chmod +x "$test_dir/rex"
+export PATH="$test_dir:$PATH"
+export RECORDS
+RECORDS='{"records":[{"chosen":true,"trusted":true,"rule":"codex"}]}'
+sh ../check.sh session block
+for RECORDS in '{"records":[]}' '{"records":[{"chosen":true,"trusted":false}]}' '{"records":[{"chosen":false,"trusted":true,"rule":"codex"},{"chosen":true,"trusted":true,"rule":"claude"}]}'; do
+  if sh ../check.sh session block 2>/dev/null; then
+    echo "Expected the resume check to fail" >&2
+    exit 1
+  fi
+done
 printf 'Codex resume tests passed\n'

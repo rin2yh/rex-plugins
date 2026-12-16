@@ -83,6 +83,23 @@ leaves the restore target in place. Codex CLI 0.175.0 defers its initial
 hook until the first submitted prompt, so a switch before that prompt may
 determine the initial target of a plain launch.
 
+## Check before restarting
+
+From another pane, run the check in the same checkout your hooks use.
+Replace SESSION and BLOCK with the IDs from `rex ls` and `rex block ls -s SESSION`.
+
+```sh
+sh /path/to/rex-plugins/lua/codex_autoresume/check.sh SESSION BLOCK
+```
+
+The check exits successfully only when Rex has selected a trusted Codex
+command. If the script is missing, check the installed revision. Existing
+clones can predate the plugin even after you update your configuration.
+Use v0.3.0 or later, verify that `rex config check` shows Codex detection,
+and run `rex config reload` after correcting the active configuration.
+A hook that silently skips a missing script can leave the pane without
+a saved command.
+
 To inspect a pane's saved command, run
 `rex block call -s SESSION -b BLOCK program_resume_records` with that pane's
 session and block IDs. A restorable record has both `chosen` and `trusted`
