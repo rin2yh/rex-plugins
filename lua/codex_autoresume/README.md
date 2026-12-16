@@ -1,4 +1,4 @@
-# Codex Resume
+# Codex Autoresume
 
 Restore interactive Codex CLI conversations when the Rex server restarts.
 Each saved conversation opens in its original pane and working directory,
@@ -11,10 +11,10 @@ hooks enabled, and `jq` on the hook's `PATH`. The hook runs with macOS system to
 
 Add the following to Rex's `init.lua` after adding this repository to
 `package.path` as shown in the [repository README](../../README.md). With
-`rex_pack`, use `main = "codex_resume"` to call setup.
+`rex_pack`, use `main = "codex_autoresume"` to call setup.
 
 ```lua
-require("codex_resume").setup()
+require("codex_autoresume").setup()
 ```
 
 For Codex versions that automatically start a shared app server, set
@@ -40,7 +40,7 @@ existing hooks. Use the corresponding `hooks.json` if you set `CODEX_HOME`.
         "hooks": [
           {
             "type": "command",
-            "command": "/bin/sh '/path/to/rex-plugins/lua/codex_resume/report.sh'"
+            "command": "/bin/sh '/path/to/rex-plugins/lua/codex_autoresume/report.sh'"
           }
         ]
       }
@@ -50,7 +50,7 @@ existing hooks. Use the corresponding `hooks.json` if you set `CODEX_HOME`.
         "hooks": [
           {
             "type": "command",
-            "command": "/bin/sh '/path/to/rex-plugins/lua/codex_resume/report.sh'"
+            "command": "/bin/sh '/path/to/rex-plugins/lua/codex_autoresume/report.sh'"
           }
         ]
       }
@@ -60,7 +60,7 @@ existing hooks. Use the corresponding `hooks.json` if you set `CODEX_HOME`.
         "hooks": [
           {
             "type": "command",
-            "command": "/bin/sh '/path/to/rex-plugins/lua/codex_resume/report.sh'"
+            "command": "/bin/sh '/path/to/rex-plugins/lua/codex_autoresume/report.sh'"
           }
         ]
       }
