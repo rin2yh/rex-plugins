@@ -9,7 +9,7 @@ A monorepo of plugins for [Rex](https://www.superlogical.com/rex). Each plugin h
 
 ## Installation
 
-Put the following at the top of `~/.config/rex/init.lua`. It uses your local clone if there is one, and otherwise clones this repository into `~/.local/share/rex/plugins`.
+Put the following at the top of `~/.config/rex/init.lua`. It uses your local clone if there is one. Otherwise it clones this repository into `~/.local/share/rex/plugins`.
 
 ```lua
 local dev = os.getenv("HOME") .. "/workspace/rex-plugins"
@@ -20,6 +20,8 @@ if not io.open(self) then
 end
 package.path = self .. "/lua/?/init.lua;" .. package.path
 ```
+
+`dev` is the path of a local clone for development. Change it to where you keep your clone. If you have no clone, leave it as is. When the path does not exist, the bootstrap uses `root`.
 
 Then pass the plugins you want to the loader. See the [loader's README](lua/rex_pack/README.md) for the spec format.
 
