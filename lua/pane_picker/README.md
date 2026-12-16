@@ -38,7 +38,7 @@ For example, to close with `esc` and move with `ctrl-n` / `ctrl-p`:
 opts = { keys = { esc = "quit", ["ctrl-n"] = "down", ["ctrl-p"] = "up" } }
 ```
 
-While the filter input is shown, type to filter the list. `enter` jumps to the selected pane, and `esc` hides the input. The other keys in `keys` type into the input until it is hidden.
+While the filter input is shown, type to filter the list. `enter` jumps to the selected pane, and `esc` hides the input. The other keys in `keys` are off until the input is hidden. Letters such as `j` and `q` type into it.
 
 The picker loads the pane list when opened. Press `r` to pick up changes while it is open. Pressing the open key again while the picker is open closes it.
 
