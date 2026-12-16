@@ -34,7 +34,13 @@ Tests run on Rex's Lua through `rex do`. Rex requires macOS 15 or later. Install
 
 ## Comments and decisions
 
-Do not write comments in code. Record why a decision was made, and why the alternatives were not, as an ADR in `lua/<name>/docs/adr/NNNN-title.md`.
+Do not write comments in code. Record why a decision was made, and why the alternatives were not, as an ADR in `lua/<name>/docs/adr/YYYYMMDDTHHMMSSZ-title.md`.
+
+Generate the UTC timestamp when you draft the ADR with `date -u +%Y%m%dT%H%M%SZ`.
+Use a short, hyphenated title in the filename and the decision title in the heading.
+Filenames sort by drafting time, and concurrent PRs can add ADRs without reserving a number.
+Link to related ADRs by title using relative paths.
+Some migrated ADRs share a timestamp and retain a two-digit prefix before the title to preserve their original order.
 
 ## Version tags
 
