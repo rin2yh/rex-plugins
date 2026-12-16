@@ -95,7 +95,23 @@ sh /path/to/rex-plugins/lua/codex_autoresume/check.sh SESSION BLOCK
 The check exits successfully only when Rex has selected a trusted Codex
 command. If the script is missing, check the installed revision. Existing
 clones can predate the plugin even after you update your configuration.
-Use v0.3.0 or later, verify that `rex config check` shows Codex detection,
+With `rex_pack`, include the following entry in the active `setup` list.
+Use the same revision for all plugins sharing this clone.
+
+```lua
+{
+  "rin2yh/rex-plugins",
+  rev = "v0.3.0",
+  main = "codex_autoresume",
+},
+```
+
+During setup, `rev` updates the managed clone. An existing `dir` takes
+precedence and leaves that clone untouched. If you use a local checkout
+for another plugin, keep the entry above so the hooks can still find
+`report.sh` in the managed clone.
+
+Verify that `rex config check` shows Codex detection,
 and run `rex config reload` after correcting the active configuration.
 A hook that silently skips a missing script can leave the pane without
 a saved command.
