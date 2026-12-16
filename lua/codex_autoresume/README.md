@@ -89,15 +89,6 @@ The hook needs a foreground Codex process attached to the pane's terminal.
 Sessions running through a detached app server are outside this integration's
 scope.
 
-For optional retries during restore, add this line to `~/.zshrc` using the
-same checkout as the hook. Manual launches are unaffected. This uses the
-`rex_argv` array provided by Rex 1.0.1 during zsh startup. If the array is
-absent, restoration proceeds without retries.
-
-```zsh
-source /path/to/rex-plugins/lua/codex_autoresume/retry.zsh
-```
-
 ## How it works
 
 ```mermaid
@@ -119,7 +110,4 @@ sequenceDiagram
         Rex->>Shell: Open a fresh prompt in the same directory
     end
     Shell->>Codex: Start Codex
-    opt Launcher enabled and workspace routing fails at startup
-        Shell->>Codex: Retry the same command
-    end
 ```
