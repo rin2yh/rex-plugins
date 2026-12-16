@@ -72,7 +72,10 @@ existing hooks. Use the corresponding `hooks.json` if you set `CODEX_HOME`.
 Launch `codex` in a Rex pane and approve these hooks when Codex asks.
 For a conversation to be restorable, Codex must have saved its transcript
 and run a hook. Start a new Codex process after installing the hooks.
-When a pane has no eligible conversation, Rex restores it as a shell.
+Before the first prompt, Rex detects a foreground `codex` launched without
+arguments and opens a new Codex prompt in the same directory. Once the
+hook reports a saved conversation, Rex resumes that conversation instead.
+This fallback does not replay flags, prompts, or subcommands.
 Rex also detects an explicit `codex resume <id>` command so a restored
 conversation can survive another restart without a new prompt.
 
@@ -91,3 +94,24 @@ set to `true`.
 The hook needs a foreground Codex process attached to the pane's terminal.
 Sessions running through a detached app server are outside this integration's
 scope.
+
+## Optional startup retries
+
+To retry the workspace routing error during startup, put the launcher first
+on the interactive shell's PATH in Rex, including after a restart. Use the
+same checkout as the hook. For zsh, place this after other PATH changes in
+`~/.zshrc` and open a new pane.
+
+```sh
+if [ -n "$OSC7577_TOKEN" ]; then
+  export PATH="/path/to/rex-plugins/lua/codex_autoresume/bin:$PATH"
+fi
+```
+
+The launcher needs Bash and a separate Codex executable on PATH. It covers
+both manual and restored `codex` and `codex resume <uuid>` launches in Rex.
+If Codex exits with status 1 within 30 seconds and reports
+`account/read failed` with `workspace routing discovery failed (code -32603)`,
+it retries after 1, 2, 4 and 8 seconds. Other errors and normal exits pass
+through. The launcher reads stderr through a pipe and leaves the terminal
+attached to stdin and stdout.

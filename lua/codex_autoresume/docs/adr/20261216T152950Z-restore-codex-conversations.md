@@ -51,3 +51,17 @@ Rex's embedded Lua runs on the server. Moving the hook there would require an
 extra request to pass process and terminal context from Codex. Keep terminal
 reporting and token handling in the local hook. Use Rex's Lua configuration
 to enable detection of running `codex resume` commands.
+
+### Startup before the first prompt
+
+Use a separate exact detection rule for bare Codex. Before Codex reports
+a transcript, a fresh prompt preserves the user's working directory without
+guessing which conversation to open.
+
+Rex resolves the program again in the restored shell. An optional PATH
+launcher can retry the observed routing failure with the original arguments.
+Keep the retry bounded and match the specific startup error because replaying
+a general command can repeat work. The launcher leads the foreground process
+group. Report against that PID only when it matches the launcher's exported
+PID, so the conversation replaces the detected command for the same owner.
+Keep the Codex child PID for conversation pinning.

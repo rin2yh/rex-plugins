@@ -22,7 +22,7 @@ process_info() {
   esac
 }
 
-assert_equal "$(foreground_codex 50)" '42 ttys007'
+assert_equal "$(foreground_codex 50)" '42 ttys007 42'
 
 process_info() {
   case $1 in
@@ -59,4 +59,36 @@ wire=$(resume_report 42 "$session_id")
 body='pid=42:time=123:argv=Y29kZXg=,cmVzdW1l,MDEyMzQ1NjctODlhYi00ZGVmLThhYmMtMDEyMzQ1Njc4OWFi'
 mac=$(printf '%s:%s' "$body" "$OSC7577_TOKEN" | shasum -a 256)
 assert_equal "$wire" "$(printf '\033]7577;%s:mac=%s\007' "$body" "${mac%% *}")"
+head -n 1 ../report.sh > "$test_dir/codex"
+cat >> "$test_dir/codex" <<'EOF_CODEX'
+echo "$*" >> "$CODEX_HOME/calls"
+if [ "$MODE" = recover ] && [ "$(wc -l < "$CODEX_HOME/calls")" -gt 1 ]; then
+  exit 0
+fi
+echo "$ERROR" >&2
+exit 1
+EOF_CODEX
+head -n 1 ../report.sh > "$test_dir/sleep"
+chmod +x "$test_dir/codex" "$test_dir/sleep"
+export CODEX_HOME OSC7577_TOKEN
+export PATH="$test_dir:$PATH"
+export ERROR='Error: account/read failed: account/read failed: workspace routing discovery failed (code -32603)'
+export MODE=recover
+../bin/codex resume "$session_id" 2>"$test_dir/log"
+assert_equal "$(cat "$test_dir/calls")" "resume $session_id
+resume $session_id"
+export MODE=fail
+check_attempts() {
+  expected=$1
+  shift
+  : > "$test_dir/calls"
+  result=0
+  ../bin/codex "$@" 2>"$test_dir/log" || result=$?
+  assert_equal "$result" 1
+  assert_equal "$(grep -c '^' "$test_dir/calls")" "$expected"
+}
+check_attempts 5
+check_attempts 1 exec prompt
+ERROR='Error: unauthorized' check_attempts 1
+OSC7577_TOKEN='' check_attempts 1
 printf 'Codex resume tests passed\n'
