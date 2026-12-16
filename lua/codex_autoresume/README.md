@@ -89,14 +89,13 @@ The hook needs a foreground Codex process attached to the pane's terminal.
 Sessions running through a detached app server are outside this integration's
 scope.
 
-To enable retries for both manual and restored launches in Rex, put the
-Bash launcher from the same checkout ahead of Codex on `PATH`. For zsh,
-add this after other `PATH` changes in `~/.zshrc` and open a new pane.
+For optional retries during restore, add this line to `~/.zshrc` using the
+same checkout as the hook. Manual launches are unaffected. This uses the
+`rex_argv` array provided by Rex 1.0.1 during zsh startup. If the array is
+absent, restoration proceeds without retries.
 
-```sh
-if [ -n "$OSC7577_TOKEN" ]; then
-  export PATH="/path/to/rex-plugins/lua/codex_autoresume/bin:$PATH"
-fi
+```zsh
+source /path/to/rex-plugins/lua/codex_autoresume/retry.zsh
 ```
 
 ## How it works

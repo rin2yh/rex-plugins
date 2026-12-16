@@ -10,6 +10,8 @@ shell prompt even when Rex has the right conversation ID.
 
 ## Decision
 
-Offer bounded retries for workspace routing failures when starting Codex
-or resuming a conversation. Keep retries optional because they also affect
-manual launches in Rex. Retrying arbitrary commands could repeat work.
+Limit retries to restored Codex sessions. Changing command lookup for the
+whole shell would also affect manual launches. Rex's fixed restart commands
+cannot pass through a variable conversation ID, so use an optional zsh
+integration that preserves the original arguments. Leave normal restoration
+in place when the shell integration is unavailable.

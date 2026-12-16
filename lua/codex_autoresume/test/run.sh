@@ -94,4 +94,5 @@ check_attempts 5
 check_attempts 1 exec prompt
 ERROR='Error: unauthorized' check_attempts 1
 OSC7577_TOKEN='' check_attempts 1
+zsh -f retry.zsh
 printf 'Codex resume tests passed\n'
