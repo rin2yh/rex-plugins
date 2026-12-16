@@ -72,12 +72,6 @@ existing hooks. Use the corresponding `hooks.json` if you set `CODEX_HOME`.
 Launch `codex` in a Rex pane and approve these hooks when Codex asks.
 For a conversation to be restorable, Codex must have saved its transcript
 and run a hook. Start a new Codex process after installing the hooks.
-Before the first prompt, Rex detects a foreground `codex` launched without
-arguments and opens a new Codex prompt in the same directory. Once the
-hook reports a saved conversation, Rex resumes that conversation instead.
-This fallback does not replay flags, prompts, or subcommands.
-Rex also detects an explicit `codex resume <id>` command so a restored
-conversation can survive another restart without a new prompt.
 
 Each Codex process keeps one restore target. An explicit
 `codex resume <id>` targets that ID. A plain `codex` launch uses the first
@@ -95,12 +89,9 @@ The hook needs a foreground Codex process attached to the pane's terminal.
 Sessions running through a detached app server are outside this integration's
 scope.
 
-## Optional startup retries
-
-To retry the workspace routing error during startup, put the launcher first
-on the interactive shell's PATH in Rex, including after a restart. Use the
-same checkout as the hook. For zsh, place this after other PATH changes in
-`~/.zshrc` and open a new pane.
+To enable retries for both manual and restored launches in Rex, put the
+Bash launcher from the same checkout ahead of Codex on `PATH`. For zsh,
+add this after other `PATH` changes in `~/.zshrc` and open a new pane.
 
 ```sh
 if [ -n "$OSC7577_TOKEN" ]; then
@@ -108,10 +99,28 @@ if [ -n "$OSC7577_TOKEN" ]; then
 fi
 ```
 
-The launcher needs Bash and a separate Codex executable on PATH. It covers
-both manual and restored `codex` and `codex resume <uuid>` launches in Rex.
-If Codex exits with status 1 within 30 seconds and reports
-`account/read failed` with `workspace routing discovery failed (code -32603)`,
-it retries after 1, 2, 4 and 8 seconds. Other errors and normal exits pass
-through. The launcher reads stderr through a pipe and leaves the terminal
-attached to stdin and stdout.
+## How it works
+
+```mermaid
+sequenceDiagram
+    participant Codex as Codex CLI
+    participant Hook as Codex hook
+    participant Rex as Rex server
+    participant Shell as Restored shell
+
+    Rex->>Rex: Detect codex or codex resume with an ID
+    opt Codex saves a conversation
+        Codex->>Hook: Provide the conversation ID and transcript path
+        Hook->>Rex: Report the conversation to resume
+    end
+    Note over Rex,Shell: Rex server restarts
+    alt Reported or explicit conversation ID
+        Rex->>Shell: Resume the conversation
+    else Bare codex with no saved conversation
+        Rex->>Shell: Open a fresh prompt in the same directory
+    end
+    Shell->>Codex: Start Codex
+    opt Launcher enabled and workspace routing fails at startup
+        Shell->>Codex: Retry the same command
+    end
+```
