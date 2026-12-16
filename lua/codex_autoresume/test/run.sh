@@ -18,11 +18,14 @@ assert_equal() {
 process_info() {
   case $1 in
     50) printf '42 50 0 ?? sh\n' ;;
-    42) printf '12 42 42 ttys007 /opt/bin/codex\n' ;;
+    42) printf '12 40 40 ttys007 /opt/bin/codex\n' ;;
   esac
 }
 
+unset REX_CODEX_LAUNCHER_PID
 assert_equal "$(foreground_codex 50)" '42 ttys007 42'
+assert_equal "$(REX_CODEX_LAUNCHER_PID=40 foreground_codex 50)" '42 ttys007 40'
+assert_equal "$(REX_CODEX_LAUNCHER_PID=41 foreground_codex 50)" '42 ttys007 42'
 
 process_info() {
   case $1 in

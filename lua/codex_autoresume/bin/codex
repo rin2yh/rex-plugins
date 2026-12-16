@@ -17,7 +17,7 @@ export REX_CODEX_LAUNCHER_PID=$$
 exec 3>&1
 for delay in 1 2 4 8 0; do
   start=$SECONDS
-  "$executable" "$@" 2>&1 >&3 3>&- | tee /dev/stderr | grep -E '^Error: account/read failed: .*workspace routing discovery failed \(code -32603\)$' >/dev/null
+  "$executable" "$@" 2>&1 >&3 3>&- | tee -a /dev/stderr | grep -E '^Error: account/read failed: .*workspace routing discovery failed \(code -32603\)$' >/dev/null
   result=("${PIPESTATUS[@]}")
   if (( result[0] != 1 || result[2] != 0 || SECONDS - start > 30 || delay == 0 )); then
     exit "${result[0]}"

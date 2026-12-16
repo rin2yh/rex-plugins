@@ -17,7 +17,11 @@ EOF_INFO
       codex)
         [ "$group" = "$foreground" ] || return 1
         printf '%s\n' "$tty" | grep -Eq '^(ttys[0-9]+|pts/[0-9]+)$' || return 1
-        printf '%s %s %s\n' "$owner" "$tty" "$group"
+        reporter=$owner
+        if [ "$group" = "${REX_CODEX_LAUNCHER_PID:-}" ]; then
+          reporter=$group
+        fi
+        printf '%s %s %s\n' "$owner" "$tty" "$reporter"
         return
         ;;
     esac
@@ -83,17 +87,14 @@ main() (
   [ "${#session_id}" -eq 36 ] || return 0
   printf '%s\n' "$session_id" | grep -Eq "^$uuid_pattern$" || return 0
   foreground=$(foreground_codex "$PPID") || return 0
-  read -r owner tty group <<EOF_OWNER
+  read -r owner tty reporter <<EOF_OWNER
 $foreground
 EOF_OWNER
   startup=$(startup_conversation "$owner" "$tty" "$session_id") || return 0
   [ "$startup" = "$session_id" ] || return 0
   transcript=$(printf '%s' "$event" | jq -er '.transcript_path | strings' 2>/dev/null) || return 0
   [ -f "$transcript" ] || return 0
-  if [ "$group" = "${REX_CODEX_LAUNCHER_PID:-}" ]; then
-    owner=$REX_CODEX_LAUNCHER_PID
-  fi
-  resume_report "$owner" "$session_id" > "/dev/$tty"
+  resume_report "$reporter" "$session_id" > "/dev/$tty"
 )
 
 case ${0##*/} in
