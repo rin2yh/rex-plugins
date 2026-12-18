@@ -19,7 +19,7 @@ require("rex_pack").setup({
 
 - `open_key`: the key that opens and closes the picker. You can also bind the `pane_picker` action yourself.
 - `bounds`: the picker's position and size as fractions of the screen, `{ x, y, width, height }`. Defaults to `{ 0.25, 0.15, 0.5, 0.6 }`.
-- `keys`: maps keys to actions. Merged with the defaults. Set a key to `false` to remove it. A table value makes the key the first key of a sequence. See [Key sequences](#key-sequences).
+- `keys`: maps keys to actions. Merged with the defaults. Set a key to `false` to remove it. A table value binds a key sequence, like the fold keys in Vim: `z = { o = "open" }` means `z`, then `o`. A table is merged with the default table, and a string replaces it.
 
 Default `keys`:
 
@@ -43,19 +43,15 @@ For example, to close with `esc` and move with `ctrl-n` / `ctrl-p`:
 opts = { keys = { esc = "quit", ["ctrl-n"] = "down", ["ctrl-p"] = "up" } }
 ```
 
+To unfold everything with `zO` instead of `zR`:
+
+```lua
+opts = { keys = { z = { O = "open_all", R = false } } }
+```
+
 In the filter input, type to filter. `enter` jumps and `esc` hides the input. Other keys in `keys` do nothing there, except letters like `j` and `q`, which are typed.
 
 The list loads when the picker opens. Press `r` to reload it.
-
-### Key sequences
-
-The fold keys that start with `z` are key sequences, like the fold commands in Vim: press `z`, then `o`. They are set as a table under `z`:
-
-```lua
-opts = { keys = { z = { o = "open", c = "close", f = "filter" } } }
-```
-
-A table is merged with the default `z` table, and `false` removes one sequence. Setting `z` to an action, such as `z = "toggle"`, replaces every `z` sequence. Any other key in `keys` cancels a pending `z`, and a second key with no sequence for that prefix does nothing.
 
 ## How it works
 
