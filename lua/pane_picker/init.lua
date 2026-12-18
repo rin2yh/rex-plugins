@@ -30,7 +30,7 @@ local function fold_action(op)
 end
 
 local function sequence(key)
-  if #key == 2 and key ~= "up" and key ~= "bs" and not key:match("^f%d$") then
+  if key:match("^[\1-\127][\1-\127]$") and key ~= "up" and key ~= "bs" and not key:match("^f%d$") then
     return key:sub(1, 1), key:sub(2, 2)
   end
 end
@@ -373,8 +373,15 @@ local M = {}
 function M.setup(opts)
   opts = opts or {}
   config.bounds = opts.bounds or config.bounds
-  for key, action in pairs(opts.keys or {}) do
+  local keys = opts.keys or {}
+  for key, action in pairs(keys) do
     config.keys[key] = action
+  end
+  for key in pairs(config.keys) do
+    local prefix = sequence(key)
+    if prefix and keys[prefix] and keys[key] == nil then
+      config.keys[key] = nil
+    end
   end
   if opts.open_key then
     rex.bind(opts.open_key, "pane_picker")

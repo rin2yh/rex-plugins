@@ -12,7 +12,7 @@ Vim users fold with `za`, `zo`, `zc`, `zR` and `zM`, and expect the same keys in
 
 A two-character key in `keys` is a sequence, except fzf key names of that length (`up`, `bs`, `f1` to `f9`). The first key sets the fzf ghost string to its hex code as the pending prefix. The input is hidden outside filter mode, so the ghost is never shown. The second key runs a `transform` that reads `FZF_GHOST`, clears it, and prints the sequence action from `PANE_PICKER_SEQ_<hex>`, or its own single-key action from `PANE_PICKER_KEY_<hex>`. Every other binding clears the ghost first, so any key cancels a pending prefix.
 
-Only the second key of a sequence runs a shell. `j`, `k` and the other keys stay internal fzf actions. A prefix cannot also be a single key or the second key of a sequence, and the picker reports the conflict before it opens.
+Only the second key of a sequence runs a shell. `j`, `k` and the other keys stay internal fzf actions. A prefix cannot also be a single key or the second key of a sequence, and the picker reports the conflict before it opens. When `setup` binds a single key that starts default sequences, those defaults are dropped, so a config that bound `z` before this change keeps working.
 
 `zo` and `zc` change one row. `zc` on a pane folds its tab, as Vim closes the fold around the cursor. `zM` folds every session and tab in the last list, so `zo` then opens one level at a time.
 

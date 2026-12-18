@@ -42,7 +42,7 @@ For example, to close with `esc` and move with `ctrl-n` / `ctrl-p`:
 opts = { keys = { esc = "quit", ["ctrl-n"] = "down", ["ctrl-p"] = "up" } }
 ```
 
-A two-character key such as `zo` is a key sequence, like the fold commands in Vim: press `z`, then `o`. A key that starts a sequence cannot be bound by itself. Any other key cancels a pending `z`.
+A two-character key such as `zo` is a key sequence, like the fold commands in Vim: press `z`, then `o`. A key that starts a sequence cannot be bound by itself. Binding it, for example `z = "toggle"`, removes the default sequences that start with it. Any other key in `keys` cancels a pending `z`.
 
 In the filter input, type to filter. `enter` jumps and `esc` hides the input. Other keys in `keys` do nothing there, except letters like `j` and `q`, which are typed.
 
