@@ -1,64 +1,74 @@
 #!/usr/bin/env bash
 
-position() {
-  [ -z "${FZF_QUERY:-}" ] && [ -n "$2" ] || return 0
-  bash "$REX_PANE_PICKER_DIR/refresh.sh" render |
-    awk -F '\t' -v kind="$1" -v id="$2" '$1 == kind && $5 == id { printf "pos(%d)+", NR; exit }'
+RELOAD='reload-sync(bash "$REX_PANE_PICKER_DIR/refresh.sh" render)'
+
+render() {
+  awk -F '\t' '
+    FILENAME == ARGV[1] { folded[$0] = 1; next }
+    NF < 8 || ($1 != "session" && $2 in folded) || ($1 == "pane" && $4 in folded) { next }
+    {
+      prefix = $1 FS $2 FS $3 FS $4 FS $5 FS $6 FS
+      if ($1 != "pane" && $5 in folded) {
+        text = $7
+        gsub(/%09/, FS, text)
+        gsub(/%25/, "%", text)
+      } else {
+        text = substr($0, length(prefix) + length($7) + 2)
+      }
+      print prefix text
+    }
+  ' "$REX_PANE_FOLDS" "$REX_PANE_PICKER_STATE/list"
 }
 
+position() {
+  [ -n "$before" ] || return 0
+  render | awk -F '\t' -v kind="$1" -v session="$2" -v window="$3" -v id="$4" '
+    FILENAME == "-" {
+      if ($1 == kind && $6 == id) self = $1 FS $6
+      if ($1 == "tab" && $4 == window) tab = $1 FS $6
+      if ($1 == "session" && $2 == session) top = $1 FS $6
+      next
+    }
+    !target { target = self ? self : tab ? tab : top }
+    $1 FS $6 == target { printf "pos(%d)+", FNR; exit }
+  ' - <(printf '%s\n' "$before")
+}
+
+before=
+if [ -n "${1:-}" ] && [ "$1" != render ] && [ -z "${FZF_QUERY:-}" ]; then
+  before=$(render)
+fi
+
 case "${1:-}" in
+  render)
+    render
+    exit
+    ;;
+  open_all)
+    : >"$REX_PANE_FOLDS"
+    ;;
+  close_all)
+    awk -F '\t' '$1 != "pane" && !seen[$5]++ { print $5 }' "$REX_PANE_PICKER_STATE/list" >"$REX_PANE_FOLDS.tmp" &&
+      mv "$REX_PANE_FOLDS.tmp" "$REX_PANE_FOLDS" || exit
+    ;;
   toggle | open | close)
     case "$2" in
       session | tab) ;;
       pane) [ "$1" = close ] || exit 0 ;;
-      *) exit ;;
+      *) exit 0 ;;
     esac
-    move=
-    if [ "$2" = pane ]; then
-      move=$(position tab "$3")
-    fi
     awk -v op="$1" -v id="$3" '
       $0 == id { found = 1; if (op == "close") print; next }
       { print }
       END { if (!found && op != "open") print id }
     ' "$REX_PANE_FOLDS" >"$REX_PANE_FOLDS.tmp" &&
-      mv "$REX_PANE_FOLDS.tmp" "$REX_PANE_FOLDS" &&
-      printf '%s%s\n' "$move" 'reload-sync(bash "$REX_PANE_PICKER_DIR/refresh.sh" render)'
-    exit
-    ;;
-  open_all | close_all)
-    move=
-    if [ "$1" = close_all ]; then
-      move=$(position session "${4:-}")
-    fi
-    if [ "$1" = open_all ]; then
-      : >"$REX_PANE_FOLDS.tmp"
-    else
-      awk -F '\t' '$1 != "pane" && !seen[$5]++ { print $5 }' "$REX_PANE_PICKER_STATE/list" >"$REX_PANE_FOLDS.tmp"
-    fi &&
-      mv "$REX_PANE_FOLDS.tmp" "$REX_PANE_FOLDS" &&
-      printf '%s%s\n' "$move" 'reload-sync(bash "$REX_PANE_PICKER_DIR/refresh.sh" render)'
-    exit
-    ;;
-  render)
-    awk -F '\t' '
-      FILENAME == ARGV[1] { folded[$0] = 1; next }
-      NF < 8 || ($1 != "session" && $2 in folded) || ($1 == "pane" && $4 in folded) { next }
-      {
-        prefix = $1 FS $2 FS $3 FS $4 FS $5 FS $6 FS
-        if ($1 != "pane" && $5 in folded) {
-          text = $7
-          gsub(/%09/, FS, text)
-          gsub(/%25/, "%", text)
-        } else {
-          text = substr($0, length(prefix) + length($7) + 2)
-        }
-        print prefix text
-      }
-    ' "$REX_PANE_FOLDS" "$REX_PANE_PICKER_STATE/list"
-    exit
+      mv "$REX_PANE_FOLDS.tmp" "$REX_PANE_FOLDS" || exit
     ;;
 esac
+if [ -n "${1:-}" ]; then
+  printf '%s%s\n' "$(position "${2:-}" "${4:-}" "${5:-}" "${6:-}")" "$RELOAD"
+  exit
+fi
 
 restore_footer() {
   printf 'change-footer:%s\n' "$PANE_PICKER_FOOTER"
@@ -78,8 +88,8 @@ worker_status=$?
 trap - TERM INT HUP
 
 if [ "$worker_status" -eq 0 ]; then
-  printf 'execute-silent(mv "$REX_PANE_PICKER_STATE/%s" "$REX_PANE_PICKER_STATE/list")+reload-sync(bash "$REX_PANE_PICKER_DIR/refresh.sh" render)+change-footer:%s\n' \
-    "${snapshot##*/}" "$PANE_PICKER_FOOTER"
+  printf 'execute-silent(mv "$REX_PANE_PICKER_STATE/%s" "$REX_PANE_PICKER_STATE/list")+%s+change-footer:%s\n' \
+    "${snapshot##*/}" "$RELOAD" "$PANE_PICKER_FOOTER"
 else
   rm -f "$snapshot"
   restore_footer

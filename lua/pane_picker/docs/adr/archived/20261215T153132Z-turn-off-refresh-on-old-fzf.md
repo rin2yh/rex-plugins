@@ -2,15 +2,15 @@
 
 ## Status
 
-Accepted
+Superseded by [Route refresh through one variable](../20261218T123148Z-route-refresh-through-one-variable.md), which keeps refresh off on old fzf with one variable.
 
 ## Context
 
-The picker loads the list on open and on `r` with `bg-transform`, which prints a `reload-sync` action ([Refresh the picker on demand](20261214T141308Z-keep-controls-responsive-during-reloads.md), [Show refresh progress in the footer](20261214T144528Z-refresh-status-indicator.md)). fzf 0.72 and earlier drop `reload` payloads printed by `bg-transform`; fzf 0.73.0 fixed this. On those versions the list stays empty, and `r` stops the picker from responding to keys until it is closed.
+The picker loads the list on open and on `r` with `bg-transform`, which prints a `reload-sync` action ([Refresh the picker on demand](../20261214T141308Z-keep-controls-responsive-during-reloads.md), [Show refresh progress in the footer](../20261214T144528Z-refresh-status-indicator.md)). fzf 0.72 and earlier drop `reload` payloads printed by `bg-transform`; fzf 0.73.0 fixed this. On those versions the list stays empty, and `r` stops the picker from responding to keys until it is closed.
 
-`transform` does not have this bug. Folding uses `transform` ([Render pane picker folds from the last successful refresh](20261215T055715Z-render-folds-without-querying-rex.md)) and works on those versions, and so do moving, filtering, selecting and closing.
+`transform` does not have this bug. Folding uses `transform` ([Render pane picker folds from the last successful refresh](../20261215T055715Z-render-folds-without-querying-rex.md)) and works on those versions, and so do moving, filtering, selecting and closing.
 
-Refusing to start on an older fzf would take away the features that still work. Refreshing with `transform` on `r` would block controls during the query, which [Refresh the picker on demand](20261214T141308Z-keep-controls-responsive-during-reloads.md) set out to avoid.
+Refusing to start on an older fzf would take away the features that still work. Refreshing with `transform` on `r` would block controls during the query, which [Refresh the picker on demand](../20261214T141308Z-keep-controls-responsive-during-reloads.md) set out to avoid.
 
 ## Decision
 

@@ -6,13 +6,7 @@ if [ "${1:-}" = --version ]; then
 fi
 for arg in "$@"; do
   case "$arg" in
-    --bind=enter:transform:* | --bind=esc:transform:*)
-      key=${arg#--bind=}
-      key=${key%%:*}
-      for input in disabled enabled; do
-        printf '%s %s: %s\n' "$key" "$input" "$(FZF_INPUT_STATE=$input bash -c "${arg#--bind=*:transform:}")"
-      done
-      ;;
+    --bind=start:*) printf 'start: %s\n' "${arg#--bind=start:}" ;;
   esac
 done >>"$FZF_STUB_OUT"
-printf 'zr: %s\n' "$PANE_PICKER_SEQ_7a72" >>"$FZF_STUB_OUT"
+printf 'refresh: %s\nfooter: %s\n' "$PANE_PICKER_REFRESH" "$PANE_PICKER_FOOTER" >>"$FZF_STUB_OUT"
