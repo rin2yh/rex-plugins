@@ -19,7 +19,7 @@ require("rex_pack").setup({
 
 - `open_key`: the key that opens and closes the picker. You can also bind the `pane_picker` action yourself.
 - `bounds`: the picker's position and size as fractions of the screen, `{ x, y, width, height }`. Defaults to `{ 0.25, 0.15, 0.5, 0.6 }`.
-- `keys`: maps keys to actions. Merged with the defaults. Set a key to `false` to remove it. A table value binds a key sequence, like the fold keys in Vim: `z = { o = "open" }` means `z`, then `o`. A table is merged with the default table, and a string replaces it.
+- `keys`: maps keys to actions. Merged with the defaults. Set a key to `false` to remove it.
 
 Default `keys`:
 
@@ -27,11 +27,8 @@ Default `keys`:
 | --- | --- | --- |
 | `j` / `k` | `down` / `up` | Move down / up |
 | `l` / `h` | `next_session` / `prev_session` | Jump to the next session / back to the start of this or the previous session |
-| `space` / `za` | `toggle` | Fold or unfold a session or tab |
-| `zo` | `open` | Unfold a session or tab |
-| `zc` | `close` | Fold a session or tab, or the tab of a pane |
-| `zR` | `open_all` | Unfold every session and tab |
-| `zM` | `close_all` | Fold every session and tab |
+| `space` | `toggle` | Fold or unfold a session or tab |
+| `R` / `M` | `open_all` / `close_all` | Unfold / fold every session and tab |
 | `enter` | `select` | Jump to the selected pane |
 | `/` | `filter` | Show the filter input |
 | `r` | `refresh` | Reload the pane list |
@@ -41,12 +38,6 @@ For example, to close with `esc` and move with `ctrl-n` / `ctrl-p`:
 
 ```lua
 opts = { keys = { esc = "quit", ["ctrl-n"] = "down", ["ctrl-p"] = "up" } }
-```
-
-To unfold everything with `zO` instead of `zR`:
-
-```lua
-opts = { keys = { z = { O = "open_all", R = false } } }
 ```
 
 In the filter input, type to filter. `enter` jumps and `esc` hides the input. Other keys in `keys` do nothing there, except letters like `j` and `q`, which are typed.

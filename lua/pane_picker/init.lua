@@ -11,7 +11,8 @@ local config = {
     l = "next_session",
     h = "prev_session",
     space = "toggle",
-    z = { a = "toggle", o = "open", c = "close", R = "open_all", M = "close_all" },
+    R = "open_all",
+    M = "close_all",
     enter = "select",
     ["/"] = "filter",
     q = "quit",
@@ -19,97 +20,71 @@ local config = {
   },
 }
 
-local CLEAR_PENDING = "change-ghost()"
-local FOLD_OPS = { "toggle", "open", "close", "open_all", "close_all" }
-
-local function hex(text)
-  return (text:gsub(".", function(c)
-    return string.format("%02x", c:byte())
-  end))
-end
-
-local function dispatch(key)
-  return string.format(
-    [[%s:transform:printf %%s '%s+'; [ "$FZF_INPUT_STATE" = enabled ] && printenv PANE_PICKER_FILTER_%s || printenv PANE_PICKER_KEY_"$FZF_GHOST"%s || printf ignore]],
-    key,
-    CLEAR_PENDING,
-    hex(key),
-    hex(key)
-  )
-end
+local TOGGLE_ACTION = 'transform:bash "$REX_PANE_PICKER_DIR/refresh.sh" toggle {1} {5}'
+local OPEN_ALL_ACTION = 'transform:bash "$REX_PANE_PICKER_DIR/refresh.sh" open_all'
+local CLOSE_ALL_ACTION = 'transform:bash "$REX_PANE_PICKER_DIR/refresh.sh" close_all {2}'
+local REFRESH_ACTION = 'bg-cancel+change-footer(Refreshing...)+bg-transform:bash "$REX_PANE_PICKER_DIR/refresh.sh"'
+local NEXT_SESSION_ACTION = 'transform:bash "$REX_PANE_PICKER_DIR/refresh.sh" jump next'
+local PREV_SESSION_ACTION = 'transform:bash "$REX_PANE_PICKER_DIR/refresh.sh" jump prev'
+local OLD_FZF_LOAD_ACTION = 'transform:bash "$REX_PANE_PICKER_DIR/refresh.sh"'
 
 local function picker_command()
+  local keys, filter_keys, footer_keys = {}, {}, {}
+  for key, action in pairs(config.keys) do
+    if action then
+      table.insert(keys, key)
+      if key ~= "enter" and key ~= "esc" then
+        table.insert(filter_keys, key)
+      end
+    end
+  end
+  table.sort(keys)
+  table.sort(filter_keys)
+  local filter_bindings = table.concat(filter_keys, ",")
   local actions = {
     down = "down",
     up = "up",
-    next_session = 'transform:bash "$REX_PANE_PICKER_DIR/refresh.sh" jump next',
-    prev_session = 'transform:bash "$REX_PANE_PICKER_DIR/refresh.sh" jump prev',
+    next_session = NEXT_SESSION_ACTION,
+    prev_session = PREV_SESSION_ACTION,
     select = "accept",
+    toggle = TOGGLE_ACTION,
+    open_all = OPEN_ALL_ACTION,
+    close_all = CLOSE_ALL_ACTION,
+    filter = "toggle-track+show-input" .. (#filter_keys > 0 and "+unbind(" .. filter_bindings .. ")" or ""),
     quit = "abort",
-    refresh = 'transform:printf %s "$PANE_PICKER_REFRESH"',
+    refresh = REFRESH_ACTION,
   }
-  for _, op in ipairs(FOLD_OPS) do
-    actions[op] = 'transform:bash "$REX_PANE_PICKER_DIR/refresh.sh" ' .. op .. " {1} {5} {2} {4} {6}"
-  end
-  local own, seconds, footer_keys = {}, {}, {}
-  local function use(name, label)
-    if name ~= "filter" and not actions[name] then
+  local command = { "bash", SCRIPT }
+  local env = { PANE_PICKER_ENTER = "ignore", PANE_PICKER_ESC = "ignore" }
+  local refresh_binds = { "--bind=start:" .. REFRESH_ACTION }
+  for _, key in ipairs(keys) do
+    local name = config.keys[key]
+    local action = actions[name]
+    if not action then
       error("pane_picker: unknown action '" .. tostring(name) .. "' in keys", 0)
     end
     footer_keys[name] = footer_keys[name] or {}
-    table.insert(footer_keys[name], label)
-    return name
-  end
-  for key, value in pairs(config.keys) do
-    if type(value) == "table" then
-      own[key] = "change-ghost(" .. hex(key) .. ")"
-      for second, name in pairs(value) do
-        if name then
-          seconds[second] = seconds[second] or {}
-          seconds[second][key] = use(name, key .. second)
-        end
-      end
-    elseif value then
-      own[key] = use(value, key)
-    end
-  end
-  local keys, filter_keys = { "enter", "esc" }, {}
-  for key in pairs(own) do
-    if key ~= "enter" and key ~= "esc" then
-      table.insert(filter_keys, key)
-    end
-  end
-  for key in pairs(seconds) do
-    if not own[key] and key ~= "enter" and key ~= "esc" then
-      table.insert(filter_keys, key)
-    end
-  end
-  table.sort(filter_keys)
-  for _, key in ipairs(filter_keys) do
-    table.insert(keys, key)
-  end
-  local filter_bindings = table.concat(filter_keys, ",")
-  local has_filter_keys = #filter_keys > 0
-  actions.filter = "toggle-track+show-input" .. (has_filter_keys and "+unbind(" .. filter_bindings .. ")" or "")
-  local function action(name)
-    return actions[name] or name
-  end
-  local command = { "bash", SCRIPT }
-  local env = {
-    ["PANE_PICKER_FILTER_" .. hex("enter")] = "accept-non-empty",
-    ["PANE_PICKER_FILTER_" .. hex("esc")] = "hide-input+toggle-track"
-      .. (has_filter_keys and "+rebind(" .. filter_bindings .. ")" or ""),
-  }
-  for _, key in ipairs(keys) do
-    if seconds[key] or key == "enter" or key == "esc" then
-      table.insert(command, "--bind=" .. dispatch(key))
-      env["PANE_PICKER_KEY_" .. hex(key)] = own[key] and action(own[key])
-      for prefix, name in pairs(seconds[key] or {}) do
-        env["PANE_PICKER_KEY_" .. hex(prefix .. key)] = action(name)
-      end
+    table.insert(footer_keys[name], key)
+    if key == "enter" or key == "esc" then
+      env["PANE_PICKER_" .. key:upper()] = action
+    elseif name == "refresh" then
+      table.insert(refresh_binds, "--bind=" .. key .. ":" .. action)
     else
-      table.insert(command, "--bind=" .. key .. ":" .. CLEAR_PENDING .. "+" .. action(own[key]))
+      table.insert(command, "--bind=" .. key .. ":" .. action)
     end
+  end
+  local back = "hide-input+toggle-track" .. (#filter_keys > 0 and "+rebind(" .. filter_bindings .. ")" or "")
+  for _, key in ipairs({ "enter", "esc" }) do
+    table.insert(
+      command,
+      "--bind="
+        .. string.format(
+          [[%s:transform:[ "$FZF_INPUT_STATE" = enabled ] && printf %%s '%s' || printf %%s "$PANE_PICKER_%s"]],
+          key,
+          key == "enter" and "accept-non-empty" or back,
+          key:upper()
+        )
+    )
   end
   local footer, basic_footer = {}, {}
   local rows = {
@@ -130,7 +105,6 @@ local function picker_command()
     for _, spec in ipairs(row) do
       local hint_keys = {}
       for i = 2, #spec do
-        table.sort(footer_keys[spec[i]] or {})
         for _, key in ipairs(footer_keys[spec[i]] or {}) do
           table.insert(hint_keys, key)
         end
@@ -152,6 +126,9 @@ local function picker_command()
   end
   env.PANE_PICKER_FOOTER = table.concat(footer, "\n")
   env.PANE_PICKER_BASIC_FOOTER = table.concat(basic_footer, "\n")
+  env.PANE_PICKER_REFRESH_BINDS = table.concat(refresh_binds, "\n")
+  env.PANE_PICKER_OLD_FZF_BINDS = "--bind=start:" .. OLD_FZF_LOAD_ACTION
+  env.PANE_PICKER_REFRESH_ACTION = REFRESH_ACTION
   return command, env
 end
 
@@ -365,14 +342,8 @@ local M = {}
 function M.setup(opts)
   opts = opts or {}
   config.bounds = opts.bounds or config.bounds
-  for key, value in pairs(opts.keys or {}) do
-    if type(value) == "table" and type(config.keys[key]) == "table" then
-      for second, name in pairs(value) do
-        config.keys[key][second] = name
-      end
-    else
-      config.keys[key] = value
-    end
+  for key, action in pairs(opts.keys or {}) do
+    config.keys[key] = action
   end
   if opts.open_key then
     rex.bind(opts.open_key, "pane_picker")
