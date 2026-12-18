@@ -26,6 +26,7 @@ Default `keys`:
 | Key | Action | What it does |
 | --- | --- | --- |
 | `j` / `k` | `down` / `up` | Move down / up |
+| `l` / `h` | `next_session` / `prev_session` | Jump to the next session / back to the start of this or the previous session |
 | `space` / `za` | `toggle` | Fold or unfold a session or tab |
 | `zo` | `open` | Unfold a session or tab |
 | `zc` | `close` | Fold a session or tab, or the tab of a pane |
