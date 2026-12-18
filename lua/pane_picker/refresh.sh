@@ -1,5 +1,11 @@
 #!/usr/bin/env bash
 
+position() {
+  [ -z "${FZF_QUERY:-}" ] && [ -n "$2" ] || return 0
+  bash "$REX_PANE_PICKER_DIR/refresh.sh" render |
+    awk -F '\t' -v kind="$1" -v id="$2" '$1 == kind && $5 == id { printf "pos(%d)+", NR; exit }'
+}
+
 case "${1:-}" in
   toggle | open | close)
     case "$2" in
@@ -7,23 +13,31 @@ case "${1:-}" in
       pane) [ "$1" = close ] || exit 0 ;;
       *) exit ;;
     esac
+    move=
+    if [ "$2" = pane ]; then
+      move=$(position tab "$3")
+    fi
     awk -v op="$1" -v id="$3" '
       $0 == id { found = 1; if (op == "close") print; next }
       { print }
       END { if (!found && op != "open") print id }
     ' "$REX_PANE_FOLDS" >"$REX_PANE_FOLDS.tmp" &&
       mv "$REX_PANE_FOLDS.tmp" "$REX_PANE_FOLDS" &&
-      printf '%s\n' 'reload-sync(bash "$REX_PANE_PICKER_DIR/refresh.sh" render)'
+      printf '%s%s\n' "$move" 'reload-sync(bash "$REX_PANE_PICKER_DIR/refresh.sh" render)'
     exit
     ;;
   open_all | close_all)
+    move=
+    if [ "$1" = close_all ]; then
+      move=$(position session "${4:-}")
+    fi
     if [ "$1" = open_all ]; then
       : >"$REX_PANE_FOLDS.tmp"
     else
       awk -F '\t' '$1 != "pane" && !seen[$5]++ { print $5 }' "$REX_PANE_PICKER_STATE/list" >"$REX_PANE_FOLDS.tmp"
     fi &&
       mv "$REX_PANE_FOLDS.tmp" "$REX_PANE_FOLDS" &&
-      printf '%s\n' 'reload-sync(bash "$REX_PANE_PICKER_DIR/refresh.sh" render)'
+      printf '%s%s\n' "$move" 'reload-sync(bash "$REX_PANE_PICKER_DIR/refresh.sh" render)'
     exit
     ;;
   render)

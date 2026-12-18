@@ -56,7 +56,11 @@ toggle tab w1
 assert_render 'Apply every toggle to the same row' "$(cut -f8- "$snapshot")"
 
 expanded=$(cut -f8- "$snapshot")
-toggle close pane w1
+actual=$(bash "$REX_PANE_PICKER_DIR/refresh.sh" close pane w1 s1)
+if [ "$actual" != 'pos(2)+reload-sync(bash "$REX_PANE_PICKER_DIR/refresh.sh" render)' ]; then
+  printf 'FAIL: %s\nActual:\n%s\n' 'Move to the tab row before closing it from a pane row' "$actual" >&2
+  exit 1
+fi
 assert_render 'Close the tab of a pane row' $'▾ First session\n  ▸ First tab\t%09 (2 panes)\n  ▾ Second tab\n      • Third pane'
 toggle close tab w1
 assert_render 'Keep a closed tab closed' $'▾ First session\n  ▸ First tab\t%09 (2 panes)\n  ▾ Second tab\n      • Third pane'
@@ -65,7 +69,11 @@ toggle open tab w1
 assert_render 'Keep an open tab open' "$expanded"
 toggle open pane w1
 assert_render 'Ignore open on pane rows' "$expanded"
-toggle close_all
+actual=$(bash "$REX_PANE_PICKER_DIR/refresh.sh" close_all pane w2 s1)
+if [ "$actual" != 'pos(1)+reload-sync(bash "$REX_PANE_PICKER_DIR/refresh.sh" render)' ]; then
+  printf 'FAIL: %s\nActual:\n%s\n' 'Move to the session row before closing everything' "$actual" >&2
+  exit 1
+fi
 assert_render 'Close every session and tab' '▸ First session (2 tabs)'
 toggle open session s1
 assert_render 'Open one level at a time' $'▾ First session\n  ▸ First tab\t%09 (2 panes)\n  ▸ Second tab (1 panes)'

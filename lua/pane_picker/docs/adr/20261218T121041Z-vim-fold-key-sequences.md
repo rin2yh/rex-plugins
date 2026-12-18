@@ -14,7 +14,7 @@ A two-character key in `keys` is a sequence, except fzf key names of that length
 
 Only the second key of a sequence runs a shell. `j`, `k` and the other keys stay internal fzf actions. A prefix cannot also be a single key or the second key of a sequence, and the picker reports the conflict before it opens. When `setup` binds a single key that starts default sequences, those defaults are dropped, so a config that bound `z` before this change keeps working.
 
-`zo` and `zc` change one row. `zc` on a pane folds its tab, as Vim closes the fold around the cursor. `zM` folds every session and tab in the last list, so `zo` then opens one level at a time.
+`zo` and `zc` change one row. `zc` on a pane folds its tab, as Vim closes the fold around the cursor. `zM` folds every session and tab in the last list, so `zo` then opens one level at a time. When `zc` or `zM` hides the row under the cursor, the picker first moves to the row that gets folded, the tab or the session, because fzf keeps the old index when the tracked row is gone and the cursor would land on an unrelated row. With a filter query the match list differs from the render, so the cursor is left as is.
 
 On an old fzf, sequence actions bound to refresh are turned off like `enter` and `esc` ([Turn off refresh on fzf before 0.73.0](20261215T153132Z-turn-off-refresh-on-old-fzf.md)).
 

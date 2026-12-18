@@ -26,7 +26,7 @@ local OLD_FZF_LOAD_ACTION = 'transform:bash "$REX_PANE_PICKER_DIR/refresh.sh"'
 local CLEAR_PENDING = "change-ghost()"
 
 local function fold_action(op)
-  return 'transform:bash "$REX_PANE_PICKER_DIR/refresh.sh" ' .. op .. " {1} {5}"
+  return 'transform:bash "$REX_PANE_PICKER_DIR/refresh.sh" ' .. op .. " {1} {5} {2}"
 end
 
 local function sequence(key)
