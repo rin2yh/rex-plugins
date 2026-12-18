@@ -35,9 +35,9 @@ position() {
 }
 
 before=
-if [ -n "${1:-}" ] && [ "$1" != render ] && [ -z "${FZF_QUERY:-}" ]; then
-  before=$(render)
-fi
+case "${1:-}" in
+  toggle | open | close | open_all | close_all) [ -n "${FZF_QUERY:-}" ] || before=$(render) ;;
+esac
 
 case "${1:-}" in
   render)
@@ -63,6 +63,16 @@ case "${1:-}" in
       END { if (!found && op != "open") print id }
     ' "$REX_PANE_FOLDS" >"$REX_PANE_FOLDS.tmp" &&
       mv "$REX_PANE_FOLDS.tmp" "$REX_PANE_FOLDS" || exit
+    ;;
+  jump)
+    [ -n "${FZF_POS:-}" ] && [ -f "$REX_PANE_PICKER_STATE/list" ] || exit 0
+    rows=$(render) || exit 0
+    rows=$(fzf --filter="${FZF_QUERY:-}" --ansi --no-sort --delimiter='\t' --with-nth=7 --accept-nth=1 <<<"$rows") || exit 0
+    awk -F '\t' -v pos="$FZF_POS" -v dir="$2" '
+      $1 == "session" { if (dir == "next" && NR > pos && !target) target = NR; if (dir == "prev" && NR < pos) target = NR }
+      END { if (target) printf "pos(%d)", target }
+    ' <<<"$rows"
+    exit
     ;;
 esac
 if [ -n "${1:-}" ]; then

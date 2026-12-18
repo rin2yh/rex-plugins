@@ -8,6 +8,8 @@ local config = {
   keys = {
     j = "down",
     k = "up",
+    l = "next_session",
+    h = "prev_session",
     space = "toggle",
     z = { a = "toggle", o = "open", c = "close", R = "open_all", M = "close_all" },
     enter = "select",
@@ -40,6 +42,8 @@ local function picker_command()
   local actions = {
     down = "down",
     up = "up",
+    next_session = 'transform:bash "$REX_PANE_PICKER_DIR/refresh.sh" jump next',
+    prev_session = 'transform:bash "$REX_PANE_PICKER_DIR/refresh.sh" jump prev',
     select = "accept",
     quit = "abort",
     refresh = 'transform:printf %s "$PANE_PICKER_REFRESH"',
@@ -108,18 +112,46 @@ local function picker_command()
     end
   end
   local footer, basic_footer = {}, {}
-  for _, name in ipairs({ "select", "toggle", "filter", "refresh", "quit" }) do
-    if footer_keys[name] then
-      table.sort(footer_keys[name])
-      local hint = name:gsub("^%l", string.upper) .. ": " .. table.concat(footer_keys[name], "/")
-      table.insert(footer, hint)
-      if name ~= "refresh" then
-        table.insert(basic_footer, hint)
+  local rows = {
+    {
+      { "Move", "down", "up" },
+      { "Session", "next_session", "prev_session" },
+      { "Toggle", "toggle" },
+    },
+    {
+      { "Select", "select" },
+      { "Filter", "filter" },
+      { "Refresh", "refresh" },
+      { "Quit", "quit" },
+    },
+  }
+  for _, row in ipairs(rows) do
+    local hints, basic_hints = {}, {}
+    for _, spec in ipairs(row) do
+      local hint_keys = {}
+      for i = 2, #spec do
+        table.sort(footer_keys[spec[i]] or {})
+        for _, key in ipairs(footer_keys[spec[i]] or {}) do
+          table.insert(hint_keys, key)
+        end
+      end
+      if #hint_keys > 0 then
+        local hint = spec[1] .. ": " .. table.concat(hint_keys, "/")
+        table.insert(hints, hint)
+        if spec[2] ~= "refresh" then
+          table.insert(basic_hints, hint)
+        end
       end
     end
+    if #hints > 0 then
+      table.insert(footer, table.concat(hints, " | "))
+    end
+    if #basic_hints > 0 then
+      table.insert(basic_footer, table.concat(basic_hints, " | "))
+    end
   end
-  env.PANE_PICKER_FOOTER = table.concat(footer, " | ")
-  env.PANE_PICKER_BASIC_FOOTER = table.concat(basic_footer, " | ")
+  env.PANE_PICKER_FOOTER = table.concat(footer, "\n")
+  env.PANE_PICKER_BASIC_FOOTER = table.concat(basic_footer, "\n")
   return command, env
 end
 

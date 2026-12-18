@@ -5,7 +5,7 @@ test_dir=$(cd "$(dirname "$0")" && pwd)
 out=$(mktemp)
 trap 'rm -f "$out"' EXIT
 
-env -u REX_BLOCK PATH="$test_dir/bin:$PATH" FZF_STUB_OUT="$out" PANE_PICKER_BASIC_FOOTER='Quit: q' \
+env -u REX_BLOCK -u FZF_DEFAULT_OPTS -u FZF_DEFAULT_OPTS_FILE PATH="$test_dir/bin:$PATH" FZF_STUB_OUT="$out" PANE_PICKER_BASIC_FOOTER='Quit: q' \
   bash "$test_dir/../pane_picker.sh"
 
 expected=$'start: transform:bash "$REX_PANE_PICKER_DIR/refresh.sh"\nrefresh: ignore\nfooter: fzf 0.72.0 drops reloads from bg-transform (fixed in 0.73.0). Refresh is off.\nQuit: q'
