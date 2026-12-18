@@ -26,7 +26,11 @@ Default `keys`:
 | Key | Action | What it does |
 | --- | --- | --- |
 | `j` / `k` | `down` / `up` | Move down / up |
-| `space` | `toggle` | Fold or unfold a session or tab |
+| `space` / `za` | `toggle` | Fold or unfold a session or tab |
+| `zo` | `open` | Unfold a session or tab |
+| `zc` | `close` | Fold a session or tab, or the tab of a pane |
+| `zR` | `open_all` | Unfold every session and tab |
+| `zM` | `close_all` | Fold every session and tab |
 | `enter` | `select` | Jump to the selected pane |
 | `/` | `filter` | Show the filter input |
 | `r` | `refresh` | Reload the pane list |
@@ -37,6 +41,8 @@ For example, to close with `esc` and move with `ctrl-n` / `ctrl-p`:
 ```lua
 opts = { keys = { esc = "quit", ["ctrl-n"] = "down", ["ctrl-p"] = "up" } }
 ```
+
+A two-character key such as `zo` is a key sequence, like the fold commands in Vim: press `z`, then `o`. A key that starts a sequence cannot be bound by itself. Any other key cancels a pending `z`.
 
 In the filter input, type to filter. `enter` jumps and `esc` hides the input. Other keys in `keys` do nothing there, except letters like `j` and `q`, which are typed.
 

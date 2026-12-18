@@ -1,18 +1,29 @@
 #!/usr/bin/env bash
 
 case "${1:-}" in
-  toggle)
+  toggle | open | close)
     case "$2" in
-      session|tab)
-        awk -v id="$3" '
-          $0 == id { found = 1; next }
-          { print }
-          END { if (!found) print id }
-        ' "$REX_PANE_FOLDS" >"$REX_PANE_FOLDS.tmp" &&
-          mv "$REX_PANE_FOLDS.tmp" "$REX_PANE_FOLDS" &&
-          printf '%s\n' 'reload-sync(bash "$REX_PANE_PICKER_DIR/refresh.sh" render)'
-        ;;
+      session | tab) ;;
+      pane) [ "$1" = close ] || exit 0 ;;
+      *) exit ;;
     esac
+    awk -v op="$1" -v id="$3" '
+      $0 == id { found = 1; if (op == "close") print; next }
+      { print }
+      END { if (!found && op != "open") print id }
+    ' "$REX_PANE_FOLDS" >"$REX_PANE_FOLDS.tmp" &&
+      mv "$REX_PANE_FOLDS.tmp" "$REX_PANE_FOLDS" &&
+      printf '%s\n' 'reload-sync(bash "$REX_PANE_PICKER_DIR/refresh.sh" render)'
+    exit
+    ;;
+  open_all | close_all)
+    if [ "$1" = open_all ]; then
+      : >"$REX_PANE_FOLDS.tmp"
+    else
+      awk -F '\t' '$1 != "pane" && !seen[$5]++ { print $5 }' "$REX_PANE_PICKER_STATE/list" >"$REX_PANE_FOLDS.tmp"
+    fi &&
+      mv "$REX_PANE_FOLDS.tmp" "$REX_PANE_FOLDS" &&
+      printf '%s\n' 'reload-sync(bash "$REX_PANE_PICKER_DIR/refresh.sh" render)'
     exit
     ;;
   render)

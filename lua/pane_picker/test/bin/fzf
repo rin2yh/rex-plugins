@@ -15,3 +15,4 @@ for arg in "$@"; do
       ;;
   esac
 done >>"$FZF_STUB_OUT"
+printf 'zr: %s\n' "$PANE_PICKER_SEQ_7a72" >>"$FZF_STUB_OUT"

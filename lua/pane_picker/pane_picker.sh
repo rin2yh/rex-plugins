@@ -6,9 +6,9 @@ IFS=. read -r major minor _ <<<"$fzf_version"
 binds=${PANE_PICKER_REFRESH_BINDS:-}
 if [[ "$major" =~ ^[0-9]+$ && "$minor" =~ ^[0-9]+$ ]] && ((major == 0 && minor < 73)); then
   binds=${PANE_PICKER_OLD_FZF_BINDS:-}
-  for key in ENTER ESC; do
-    var=PANE_PICKER_$key
-    if [ -n "${PANE_PICKER_REFRESH_ACTION:-}" ] && [ "${!var:-}" = "$PANE_PICKER_REFRESH_ACTION" ]; then
+  for var in $(compgen -v PANE_PICKER_); do
+    if [ "$var" != PANE_PICKER_REFRESH_ACTION ] && [ -n "${PANE_PICKER_REFRESH_ACTION:-}" ] &&
+      [ "${!var:-}" = "$PANE_PICKER_REFRESH_ACTION" ]; then
       export "$var=ignore"
     fi
   done

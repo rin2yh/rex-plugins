@@ -9,6 +9,11 @@ local config = {
     j = "down",
     k = "up",
     space = "toggle",
+    za = "toggle",
+    zo = "open",
+    zc = "close",
+    zR = "open_all",
+    zM = "close_all",
     enter = "select",
     ["/"] = "filter",
     q = "quit",
@@ -16,49 +21,114 @@ local config = {
   },
 }
 
-local TOGGLE_ACTION = 'transform:bash "$REX_PANE_PICKER_DIR/refresh.sh" toggle {1} {5}'
 local REFRESH_ACTION = 'bg-cancel+change-footer(Refreshing...)+bg-transform:bash "$REX_PANE_PICKER_DIR/refresh.sh"'
 local OLD_FZF_LOAD_ACTION = 'transform:bash "$REX_PANE_PICKER_DIR/refresh.sh"'
+local CLEAR_PENDING = "change-ghost()"
+
+local function fold_action(op)
+  return 'transform:bash "$REX_PANE_PICKER_DIR/refresh.sh" ' .. op .. " {1} {5}"
+end
+
+local function sequence(key)
+  if #key == 2 and key ~= "up" and key ~= "bs" and not key:match("^f%d$") then
+    return key:sub(1, 1), key:sub(2, 2)
+  end
+end
+
+local function hex(text)
+  return (text:gsub(".", function(c)
+    return string.format("%02x", c:byte())
+  end))
+end
 
 local function picker_command()
-  local keys, filter_keys, footer_keys = {}, {}, {}
-  for key, action in pairs(config.keys) do
-    if action then
-      table.insert(keys, key)
-      if key ~= "enter" and key ~= "esc" then
-        table.insert(filter_keys, key)
-      end
-    end
-  end
-  table.sort(keys)
-  table.sort(filter_keys)
-  local filter_bindings = table.concat(filter_keys, ",")
   local actions = {
     down = "down",
     up = "up",
     select = "accept",
-    toggle = TOGGLE_ACTION,
-    filter = "toggle-track+show-input" .. (#filter_keys > 0 and "+unbind(" .. filter_bindings .. ")" or ""),
+    toggle = fold_action("toggle"),
+    open = fold_action("open"),
+    close = fold_action("close"),
+    open_all = fold_action("open_all"),
+    close_all = fold_action("close_all"),
     quit = "abort",
     refresh = REFRESH_ACTION,
   }
+  local keys, singles, prefixes, seconds, footer_keys = {}, {}, {}, {}, {}
+  for key, name in pairs(config.keys) do
+    if name then
+      if name ~= "filter" and not actions[name] then
+        error("pane_picker: unknown action '" .. tostring(name) .. "' in keys", 0)
+      end
+      table.insert(keys, key)
+    end
+  end
+  table.sort(keys)
+  local filter_keys = {}
+  local function bind(key)
+    if key ~= "enter" and key ~= "esc" and not singles[key] and not prefixes[key] and not seconds[key] then
+      table.insert(filter_keys, key)
+    end
+  end
+  for _, key in ipairs(keys) do
+    local name = config.keys[key]
+    footer_keys[name] = footer_keys[name] or {}
+    table.insert(footer_keys[name], key)
+    local first, second = sequence(key)
+    if first then
+      bind(first)
+      bind(second)
+      prefixes[first] = true
+      seconds[second] = true
+    else
+      bind(key)
+      singles[key] = name
+    end
+  end
+  for prefix in pairs(prefixes) do
+    if singles[prefix] or seconds[prefix] then
+      error("pane_picker: '" .. prefix .. "' starts a key sequence, so it cannot also be a key or end one", 0)
+    end
+  end
+  table.sort(filter_keys)
+  local filter_bindings = table.concat(filter_keys, ",")
+  actions.filter = "toggle-track+show-input" .. (#filter_keys > 0 and "+unbind(" .. filter_bindings .. ")" or "")
   local command = { "bash", SCRIPT }
   local env = { PANE_PICKER_ENTER = "ignore", PANE_PICKER_ESC = "ignore" }
   local refresh_binds = { "--bind=start:" .. REFRESH_ACTION }
   for _, key in ipairs(keys) do
-    local name = config.keys[key]
-    local action = actions[name]
-    if not action then
-      error("pane_picker: unknown action '" .. tostring(name) .. "' in keys", 0)
+    local first = sequence(key)
+    if first then
+      env["PANE_PICKER_SEQ_" .. hex(key)] = actions[config.keys[key]]
     end
-    footer_keys[name] = footer_keys[name] or {}
-    table.insert(footer_keys[name], key)
-    if key == "enter" or key == "esc" then
-      env["PANE_PICKER_" .. key:upper()] = action
-    elseif name == "refresh" then
-      table.insert(refresh_binds, "--bind=" .. key .. ":" .. action)
+  end
+  for _, key in ipairs({ "enter", "esc" }) do
+    if singles[key] then
+      env["PANE_PICKER_" .. key:upper()] = actions[singles[key]]
+    end
+  end
+  for _, key in ipairs(filter_keys) do
+    local action = actions[singles[key]]
+    if prefixes[key] then
+      table.insert(command, "--bind=" .. key .. ":change-ghost(" .. hex(key) .. ")")
+    elseif seconds[key] then
+      env["PANE_PICKER_KEY_" .. hex(key)] = action
+      table.insert(
+        command,
+        "--bind="
+          .. string.format(
+            [[%s:transform:printf %%s '%s+'; printenv "PANE_PICKER_SEQ_${FZF_GHOST}%s" || printenv PANE_PICKER_KEY_%s || printf ignore]],
+            key,
+            CLEAR_PENDING,
+            hex(key),
+            hex(key)
+          )
+      )
     else
-      table.insert(command, "--bind=" .. key .. ":" .. action)
+      table.insert(
+        singles[key] == "refresh" and refresh_binds or command,
+        "--bind=" .. key .. ":" .. CLEAR_PENDING .. "+" .. action
+      )
     end
   end
   local back = "hide-input+toggle-track" .. (#filter_keys > 0 and "+rebind(" .. filter_bindings .. ")" or "")
@@ -67,9 +137,10 @@ local function picker_command()
       command,
       "--bind="
         .. string.format(
-          [[%s:transform:[ "$FZF_INPUT_STATE" = enabled ] && printf %%s '%s' || printf %%s "$PANE_PICKER_%s"]],
+          [[%s:transform:[ "$FZF_INPUT_STATE" = enabled ] && printf %%s '%s' || printf %%s "%s+$PANE_PICKER_%s"]],
           key,
           key == "enter" and "accept-non-empty" or back,
+          CLEAR_PENDING,
           key:upper()
         )
     )

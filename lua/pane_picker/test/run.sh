@@ -23,8 +23,15 @@ render() {
   bash "$REX_PANE_PICKER_DIR/refresh.sh" render
 }
 
+fold() {
+  bash "$REX_PANE_PICKER_DIR/refresh.sh" "$@" >/dev/null
+}
+
 toggle() {
-  bash "$REX_PANE_PICKER_DIR/refresh.sh" toggle "$@" >/dev/null
+  case "$1" in
+    open | close | open_all | close_all) fold "$@" ;;
+    *) fold toggle "$@" ;;
+  esac
 }
 
 assert_render() {
@@ -47,5 +54,22 @@ toggle tab w1
 toggle tab w1
 toggle tab w1
 assert_render 'Apply every toggle to the same row' "$(cut -f8- "$snapshot")"
+
+expanded=$(cut -f8- "$snapshot")
+toggle close pane w1
+assert_render 'Close the tab of a pane row' $'▾ First session\n  ▸ First tab\t%09 (2 panes)\n  ▾ Second tab\n      • Third pane'
+toggle close tab w1
+assert_render 'Keep a closed tab closed' $'▾ First session\n  ▸ First tab\t%09 (2 panes)\n  ▾ Second tab\n      • Third pane'
+toggle open tab w1
+toggle open tab w1
+assert_render 'Keep an open tab open' "$expanded"
+toggle open pane w1
+assert_render 'Ignore open on pane rows' "$expanded"
+toggle close_all
+assert_render 'Close every session and tab' '▸ First session (2 tabs)'
+toggle open session s1
+assert_render 'Open one level at a time' $'▾ First session\n  ▸ First tab\t%09 (2 panes)\n  ▸ Second tab (1 panes)'
+toggle open_all
+assert_render 'Open every session and tab' "$expanded"
 
 bash "$REX_PANE_PICKER_DIR/test/old_fzf.sh"
