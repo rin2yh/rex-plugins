@@ -117,7 +117,7 @@ local function picker_command()
         command,
         "--bind="
           .. string.format(
-            [[%s:transform:printf %%s '%s+'; printenv "PANE_PICKER_SEQ_${FZF_GHOST}%s" || printenv PANE_PICKER_KEY_%s || printf ignore]],
+            [[%s:transform:printf %%s '%s+'; printenv PANE_PICKER_SEQ_"$FZF_GHOST"%s || printenv PANE_PICKER_KEY_%s || printf ignore]],
             key,
             CLEAR_PENDING,
             hex(key),
