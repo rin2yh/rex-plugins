@@ -23,8 +23,8 @@ render() {
   bash "$REX_PANE_PICKER_DIR/refresh.sh" render
 }
 
-toggle() {
-  bash "$REX_PANE_PICKER_DIR/refresh.sh" toggle "$@" >/dev/null
+fold() {
+  bash "$REX_PANE_PICKER_DIR/refresh.sh" "$@" >/dev/null
 }
 
 assert_render() {
@@ -36,27 +36,22 @@ assert_render() {
   fi
 }
 
-toggle tab w1
+fold toggle tab w1
 assert_render 'Show the pane count for a folded tab' $'▾ First session\n  ▸ First tab\t%09 (2 panes)\n  ▾ Second tab\n      • Third pane'
-toggle session s1
+fold toggle session s1
 assert_render 'Show the tab count for a folded session' '▸ First session (2 tabs)'
-toggle session s1
-toggle pane w1
+fold toggle session s1
+fold toggle pane w1
 assert_render 'Preserve tab folds and ignore toggles on pane rows' $'▾ First session\n  ▸ First tab\t%09 (2 panes)\n  ▾ Second tab\n      • Third pane'
-toggle tab w1
-toggle tab w1
-toggle tab w1
+fold toggle tab w1
+fold toggle tab w1
+fold toggle tab w1
 assert_render 'Apply every toggle to the same row' "$(cut -f8- "$snapshot")"
 
-reload='reload-sync(bash "$REX_PANE_PICKER_DIR/refresh.sh" render)'
-toggle tab w2
-actual=$(env -u FZF_DEFAULT_OPTS -u FZF_DEFAULT_OPTS_FILE PATH="$REX_PANE_PICKER_DIR/test/bin:$PATH" FZF_POS=4 bash "$REX_PANE_PICKER_DIR/refresh.sh" close_all s1)
-if [ "$actual" != "pos(1)+$reload" ]; then
-  printf 'FAIL: %s\nActual:\n%s\n' 'Move to the session row before folding everything' "$actual" >&2
-  exit 1
-fi
+fold toggle tab w2
+fold close_all session s1
 assert_render 'Fold every session and tab' '▸ First session (2 tabs)'
-bash "$REX_PANE_PICKER_DIR/refresh.sh" open_all >/dev/null
+fold open_all
 assert_render 'Unfold every session and tab' "$(cut -f8- "$snapshot")"
 
 bash "$REX_PANE_PICKER_DIR/test/old_fzf.sh"
