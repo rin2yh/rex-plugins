@@ -18,4 +18,4 @@ Accepted
 
 ## Consequences
 
-- The footer does not list `R` and `M`, to keep it at two lines. The README lists them.
+- The footer lists `R` and `M` on the moves line, as `Open/Close all: R/M`.

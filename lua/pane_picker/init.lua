@@ -92,6 +92,7 @@ local function picker_command()
       { "Move", "down", "up" },
       { "Session", "next_session", "prev_session" },
       { "Toggle", "toggle" },
+      { "Open/Close all", "open_all", "close_all" },
     },
     {
       { "Select", "select" },
