@@ -56,8 +56,8 @@ end
 plugin.setup()
 check("Bind nothing without open_key", next(binds), nil)
 
-plugin.setup({ open_key = "ctrl+cmd+c" })
-check("Bind open_key to claude_tab", binds["ctrl+cmd+c"], "claude_tab")
+plugin.setup({ open_key = "cmd+i" })
+check("Bind open_key to claude_tab", binds["cmd+i"], "claude_tab")
 
 process = { foreground = { cwd = "/work" }, ancestors = { { cwd = "/other" } } }
 local options = open("b")

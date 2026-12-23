@@ -10,7 +10,7 @@ Requires the `claude` command.
 
 ```lua
 require("rex_pack").setup({
-  { "rin2yh/rex-plugins", main = "claude_tab", opts = { open_key = "ctrl+cmd+c" } },
+  { "rin2yh/rex-plugins", main = "claude_tab", opts = { open_key = "cmd+i" } },
 })
 ```
 
