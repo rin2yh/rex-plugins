@@ -4,7 +4,10 @@ Open a new tab in the current session with Claude Code running in it.
 
 The tab runs your usual login shell and types `claude` into it, so aliases, functions, and `PATH` from files like `.zshrc` apply. When you quit Claude Code, you are back at the shell prompt.
 
-Requires the `claude` command.
+Requires the `claude` command, and `rex` on your login shell's `PATH`.
+
+> [!IMPORTANT]
+> To switch to the new tab, turn on **Remote Control** in Rex under **Settings → General → Client Info**.
 
 ## Usage
 

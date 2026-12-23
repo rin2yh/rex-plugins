@@ -16,7 +16,9 @@ Start the block without `command` and pass `claude` and a newline as `initial_in
 
 Read the working directory from the `process` method of the focused block and pass it as `cwd`. Leave it out when there is no focused block or the block is not a terminal.
 
-Create the tab with focus, then queue `session.select` when a client ran the action. Focus on the server alone does not change which tab the app shows.
+Create the tab with focus, then run `rex -C <client> do session.select` in a detached process, as `pane_picker` does. Focus on the server alone does not change which tab the app shows. `rex.client.queue` was tried first, but with a key press the app often stayed on the old tab. The app performs queued actions as soon as the action returns, probably before it learns about the new tab. Calling `client.perform` inside the action was not chosen, because it waits for the client that is itself waiting for the action.
+
+Run that command through the login shell. The Rex server's own `PATH` can lack the directory that holds `rex`, such as `/opt/homebrew/bin`.
 
 Bind no key by default, so that installing the plugin does not replace an existing shortcut. `cmd+t` keeps opening a plain shell.
 

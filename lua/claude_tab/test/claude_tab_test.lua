@@ -6,6 +6,10 @@ local block_options
 local process
 local new_window_error
 local selected
+local detached
+local shell_flag
+local exec_error
+local logged
 
 rawset(rex, "action", function(spec)
   actions[spec.name] = spec
@@ -33,12 +37,20 @@ rawset(rex, "session", {
   end,
 })
 
-rawset(rex, "client", {
-  queue = function(method, params)
-    assert(method == "session.select", "unexpected client call " .. method)
-    selected = params.session_id .. ":" .. params.window_id
+rawset(rex, "exec", {
+  start = function(command, opts)
+    if exec_error then
+      return nil, exec_error
+    end
+    shell_flag = command[2]
+    selected = command[3]
+    detached = opts.detach
+    return {}
   end,
 })
+rawset(rex, "log", function(_, message)
+  logged = message
+end)
 
 local plugin = dofile(rex.args.dir .. "/init.lua")
 
@@ -79,7 +91,13 @@ check("Type a custom command", open("b").initial_input, "claude --continue\n")
 
 check("Select nothing without a client", selected, nil)
 actions.claude_tab.run({ session_id = "s", block_id = "b", client_id = "c" })
-check("Show the new tab in the client", selected, "s:w")
+check("Show the new tab in the client", selected, "rex -C c do session.select session_id=s window_id=w")
+check("Find rex through the login shell", shell_flag, "-lc")
+check("Keep the command running after the action returns", detached, true)
+
+exec_error = "not found"
+actions.claude_tab.run({ session_id = "s", block_id = "b", client_id = "c" })
+check("Log why the new tab cannot be shown", logged, "claude_tab: cannot show the new tab: not found")
 
 new_window_error = "session_not_found"
 local ok, err = pcall(open, "b")

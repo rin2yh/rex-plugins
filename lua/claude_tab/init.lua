@@ -16,6 +16,18 @@ local function working_directory(ctx)
   return running and running.cwd
 end
 
+local function show(ctx, window_id)
+  local command =
+    string.format("rex -C %s do session.select session_id=%s window_id=%s", ctx.client_id, ctx.session_id, window_id)
+  local started, err = rex.exec.start(
+    { os.getenv("SHELL") or "/bin/sh", "-lc", command },
+    { detach = true, stdout = false, stderr = false }
+  )
+  if not started then
+    rex.log("warn", "claude_tab: cannot show the new tab: " .. tostring(err))
+  end
+end
+
 rex.action({
   name = "claude_tab",
   title = "New Claude Tab",
@@ -38,7 +50,7 @@ rex.action({
       error(err)
     end
     if ctx.client_id then
-      rex.client.queue("session.select", { session_id = ctx.session_id, window_id = tab.window_id })
+      show(ctx, tab.window_id)
     end
   end,
 })
