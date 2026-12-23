@@ -1,0 +1,29 @@
+# Type claude into an interactive shell
+
+Status: Accepted
+
+## Context
+
+The new tab should behave like any other tab: the user's shell configuration applies, and a shell is left after Claude Code exits. A terminal block can start a program with `command`, or start the usual shell and type text into it with `initial_input`.
+
+A block started with `command` closes when the program exits. Its shell reads interactive startup files such as `.zshrc` only when asked to.
+
+A new block that is given no `cwd` starts in the home directory, not in the directory of the focused pane.
+
+## Decision
+
+Start the block without `command` and pass `claude` and a newline as `initial_input`. The block is then an ordinary interactive login shell, whichever shell the user has.
+
+Read the working directory from the `process` method of the focused block and pass it as `cwd`. Leave it out when there is no focused block or the block is not a terminal.
+
+Create the tab with focus, then queue `session.select` when a client ran the action. Focus on the server alone does not change which tab the app shows.
+
+Bind no key by default, so that installing the plugin does not replace an existing shortcut. `cmd+t` keeps opening a plain shell.
+
+Suggest `ctrl+cmd+c` in the README, with `c` for Claude. `cmd+shift+t` was not chosen because browsers and other apps use it to reopen a closed tab.
+
+## Consequences
+
+- Aliases and functions named `claude` are used, and the command appears in the shell history.
+- Claude Code starts only after the shell has finished its startup files.
+- The terminal can show the typed command once before the shell draws its prompt.
