@@ -1,4 +1,4 @@
-# claude_tab
+# claude_launcher
 
 Open a new tab in the current session with Claude Code running in it.
 
@@ -13,7 +13,7 @@ Requires the `claude` command, and `rex` on your login shell's `PATH`.
 
 ```lua
 require("rex_pack").setup({
-  { "rin2yh/rex-plugins", main = "claude_tab", opts = { open_key = "cmd+i" } },
+  { "rin2yh/rex-plugins", main = "claude_launcher", opts = { open_key = "cmd+i" } },
 })
 ```
 

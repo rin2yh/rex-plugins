@@ -7,7 +7,7 @@ Plugins for [Rex](https://www.superlogical.com/rex), inspired by Vim keybindings
 | [lua/rex_pack](lua/rex_pack) | Fetches plugins with git and loads them |
 | [lua/codex_autoresume](lua/codex_autoresume) | Restores Codex conversations in their original Rex panes |
 | [lua/pane_picker](lua/pane_picker) | Picks a pane from any session or tab and jumps to it |
-| [lua/claude_tab](lua/claude_tab) | Opens a new tab with Claude Code running in your usual shell |
+| [lua/claude_launcher](lua/claude_launcher) | Opens a new tab with Claude Code running in your usual shell |
 
 ## Installation
 

@@ -33,7 +33,7 @@ local function show(ctx, window_id)
   local flags = shell:match("/t?csh$") and "-c" or "-lc"
   local started, err = rex.exec.start({ shell, flags, command }, { detach = true, stdout = false, stderr = false })
   if not started then
-    rex.log("warn", "claude_tab: cannot show the new tab: " .. tostring(err))
+    rex.log("warn", "claude_launcher: cannot show the new tab: " .. tostring(err))
   end
 end
 

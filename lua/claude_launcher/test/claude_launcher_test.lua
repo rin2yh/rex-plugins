@@ -116,7 +116,7 @@ end
 
 exec_error = "not found"
 open("b", "c")
-check("Log why the new tab cannot be shown", logged, "claude_tab: cannot show the new tab: not found")
+check("Log why the new tab cannot be shown", logged, "claude_launcher: cannot show the new tab: not found")
 
 new_window_error = "session_not_found"
 local ok, err = pcall(open, "b")

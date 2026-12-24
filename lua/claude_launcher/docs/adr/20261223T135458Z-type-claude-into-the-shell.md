@@ -20,6 +20,8 @@ Create the tab with focus, then run `rex -C <client> do session.select` in a det
 
 Run that command through the login shell. The Rex server's own `PATH` can lack the directory that holds `rex`, such as `/opt/homebrew/bin`. `csh` and `tcsh` reject `-l` together with `-c`, so run them with `-c` alone. They still read `.cshrc` or `.tcshrc`.
 
+Name the plugin `claude_launcher` and the action `claude_tab`. The plugin can then open Claude Code in other places, such as a split pane, with one action for each.
+
 Bind no key by default, so that installing the plugin does not replace an existing shortcut. `cmd+t` keeps opening a plain shell.
 
 Suggest `cmd+i` in the README, with `i` for AI. It is in neither Rex's [default shortcuts](https://www.superlogical.com/rex/docs/reference/mac-actions.md) nor Neovim's [default mappings](https://neovim.io/doc/user/vim_diff/), and it needs one modifier, like `cmd+p` for `pane_picker`. Rex already uses `cmd+shift+t` to undo a close, `cmd+shift+c` to enter copy mode, and `cmd+alt+t` to reveal the toolbar. `ctrl+cmd+c` is free but needs two modifiers and is close to `cmd+c`.
