@@ -2,6 +2,17 @@ local config = {
   command = "claude",
 }
 
+local splits = {
+  right = { direction = "horizontal", side = "after" },
+  left = { direction = "horizontal", side = "before" },
+  down = { direction = "vertical", side = "after" },
+  up = { direction = "vertical", side = "before" },
+}
+
+local function placement(direction)
+  return splits[direction] or error("claude_launcher: the split direction must be right, left, down, or up")
+end
+
 local function working_directory(ctx)
   if not ctx.block_id then
     return nil
@@ -26,6 +37,18 @@ local function working_directory(ctx)
   return nil
 end
 
+local function claude_layout(ctx)
+  return {
+    block = {
+      flavor = "com.superlogical.terminal.shell",
+      options = {
+        cwd = working_directory(ctx),
+        initial_input = config.command .. "\n",
+      },
+    },
+  }
+end
+
 local function show(ctx, window_id)
   local command =
     string.format("rex -C %s do session.select session_id=%s window_id=%s", ctx.client_id, ctx.session_id, window_id)
@@ -45,21 +68,34 @@ rex.action({
     local tab, err = rex.session.new_window({
       session_id = ctx.session_id,
       focus = true,
-      layout = {
-        block = {
-          flavor = "com.superlogical.terminal.shell",
-          options = {
-            cwd = working_directory(ctx),
-            initial_input = config.command .. "\n",
-          },
-        },
-      },
+      layout = claude_layout(ctx),
     })
     if not tab then
       error(err)
     end
     if ctx.client_id then
       show(ctx, tab.window_id)
+    end
+  end,
+})
+
+rex.action({
+  name = "claude_split",
+  title = "Split Pane with Claude",
+  keywords = "split pane claude agent new",
+  args = { direction = "string?" },
+  run = function(ctx, args)
+    local split = placement(args and args.direction or "right")
+    local pane, err = rex.session.new_split({
+      session_id = ctx.session_id,
+      anchor_id = ctx.block_id,
+      direction = split.direction,
+      side = split.side,
+      focus = true,
+      layout = claude_layout(ctx),
+    })
+    if not pane then
+      error(err)
     end
   end,
 })
@@ -71,6 +107,11 @@ function M.setup(opts)
   config.command = opts.command or config.command
   if opts.tab_key then
     rex.bind(opts.tab_key, "claude_tab")
+  end
+  if opts.split_key then
+    local direction = opts.split_direction or "right"
+    placement(direction)
+    rex.bind(opts.split_key, "claude_split", { direction = direction })
   end
 end
 

@@ -1,10 +1,13 @@
 local actions = {}
 local binds = {}
+local bind_args = {}
 local session_id
 local focus
 local block_options
 local process
 local new_window_error
+local split_params
+local new_split_error
 local selected
 local detached
 local shell
@@ -19,8 +22,9 @@ end)
 rawset(rex, "action", function(spec)
   actions[spec.name] = spec
 end)
-rawset(rex, "bind", function(key, action)
+rawset(rex, "bind", function(key, action, args)
   binds[key] = action
+  bind_args[key] = args
 end)
 rawset(rex, "call", function(method, params)
   assert(method == "block.method" and params.method == "process", "unexpected call " .. method)
@@ -39,6 +43,13 @@ rawset(rex, "session", {
     focus = params.focus
     block_options = params.layout.block.options
     return { window_id = "w", block_ids = { "n" } }
+  end,
+  new_split = function(params)
+    if new_split_error then
+      return nil, new_split_error
+    end
+    split_params = params
+    return { block_ids = { "n" } }
   end,
 })
 
@@ -71,11 +82,23 @@ local function open(block_id, client_id)
   return block_options
 end
 
+local function split(block_id, args)
+  actions.claude_split.run({ session_id = "s", block_id = block_id }, args)
+  return split_params
+end
+
 plugin.setup()
-check("Bind nothing without tab_key", next(binds), nil)
+check("Bind nothing without a key", next(binds), nil)
 
 plugin.setup({ tab_key = "cmd+i" })
 check("Bind tab_key to claude_tab", binds["cmd+i"], "claude_tab")
+check("Leave claude_split unbound without split_key", next(binds, "cmd+i"), nil)
+
+plugin.setup({ split_key = "cmd+shift+i" })
+check("Bind split_key to claude_split", binds["cmd+shift+i"], "claude_split")
+check("Split to the right without split_direction", bind_args["cmd+shift+i"].direction, "right")
+plugin.setup({ split_key = "cmd+shift+i", split_direction = "down" })
+check("Bind split_key with split_direction", bind_args["cmd+shift+i"].direction, "down")
 
 process = { foreground = { cwd = "/work" }, ancestors = { { cwd = "/other" } } }
 local options = open("b")
@@ -122,3 +145,39 @@ new_window_error = "session_not_found"
 local ok, err = pcall(open, "b")
 check("Fail when the tab cannot be opened", ok, false)
 check("Report why the tab cannot be opened", tostring(err):match("session_not_found"), "session_not_found")
+
+process = { foreground = { cwd = "/work" } }
+plugin.setup({ command = "claude" })
+local params = split("b")
+check("Split in the current session", params.session_id, "s")
+check("Split the focused pane", params.anchor_id, "b")
+check("Focus the new pane", params.focus, true)
+check("Start the split in the directory of the focused pane", params.layout.block.options.cwd, "/work")
+check("Type claude into the split", params.layout.block.options.initial_input, "claude\n")
+check("Let Rex choose the pane without a focused pane", split(nil).anchor_id, nil)
+
+local function placement(args)
+  local placed = split("b", args)
+  return placed.direction .. " " .. placed.side
+end
+
+check("Split to the right by default", placement(), "horizontal after")
+for direction, expected in pairs({
+  right = "horizontal after",
+  left = "horizontal before",
+  down = "vertical after",
+  up = "vertical before",
+}) do
+  check("Split in direction " .. direction, placement({ direction = direction }), expected)
+end
+
+ok = pcall(split, "b", { direction = "below" })
+check("Reject an unknown direction argument", ok, false)
+ok, err = pcall(plugin.setup, { split_key = "cmd+shift+i", split_direction = "below" })
+check("Reject an unknown split_direction", ok, false)
+check("List the split directions", tostring(err):match("right, left, down, or up"), "right, left, down, or up")
+
+new_split_error = "conflict"
+ok, err = pcall(split, "b")
+check("Fail when the pane cannot be split", ok, false)
+check("Report why the pane cannot be split", tostring(err):match("conflict"), "conflict")
