@@ -87,17 +87,31 @@ local function split(block_id, args)
   return split_params
 end
 
-plugin.setup()
-check("Bind nothing without a key", next(binds), nil)
+local function setup_claude(app)
+  plugin.setup({ apps = { claude = app } })
+end
 
-plugin.setup({ tab_key = "cmd+i" })
+plugin.setup()
+check("Register nothing without apps", next(actions), nil)
+
+setup_claude({})
+check("Bind nothing without a key", next(binds), nil)
+check("Title the tab action after the app", actions.claude_tab.title, "New Claude Tab")
+check("Title the split action after the app", actions.claude_split.title, "Split Pane with Claude")
+check("Find the tab action by the app name", actions.claude_tab.keywords, "tab claude new")
+
+setup_claude({ title = "Claude Code", keywords = "agent" })
+check("Use a custom title", actions.claude_tab.title, "New Claude Code Tab")
+check("Add custom keywords", actions.claude_split.keywords, "split pane claude new agent")
+
+setup_claude({ tab_key = "cmd+i" })
 check("Bind tab_key to claude_tab", binds["cmd+i"], "claude_tab")
 check("Leave claude_split unbound without split_key", next(binds, "cmd+i"), nil)
 
-plugin.setup({ split_key = "cmd+shift+i" })
+setup_claude({ split_key = "cmd+shift+i" })
 check("Bind split_key to claude_split", binds["cmd+shift+i"], "claude_split")
 check("Split to the right without split_direction", bind_args["cmd+shift+i"].direction, "right")
-plugin.setup({ split_key = "cmd+shift+i", split_direction = "down" })
+setup_claude({ split_key = "cmd+shift+i", split_direction = "down" })
 check("Bind split_key with split_direction", bind_args["cmd+shift+i"].direction, "down")
 
 process = { foreground = { cwd = "/work" }, ancestors = { { cwd = "/other" } } }
@@ -121,7 +135,7 @@ process = nil
 check("Leave out the directory for a pane that is not a terminal", open("b").cwd, nil)
 check("Leave out the directory without a focused pane", open(nil).cwd, nil)
 
-plugin.setup({ command = "claude --continue" })
+setup_claude({ command = "claude --continue" })
 check("Type a custom command", open("b").initial_input, "claude --continue\n")
 
 check("Select nothing without a client", selected, nil)
@@ -139,15 +153,16 @@ end
 
 exec_error = "not found"
 open("b", "c")
-check("Log why the new tab cannot be shown", logged, "claude_launcher: cannot show the new tab: not found")
+check("Log why the new tab cannot be shown", logged, "launcher: cannot show the new tab: not found")
 
 new_window_error = "session_not_found"
 local ok, err = pcall(open, "b")
 check("Fail when the tab cannot be opened", ok, false)
 check("Report why the tab cannot be opened", tostring(err):match("session_not_found"), "session_not_found")
 
+new_window_error = nil
 process = { foreground = { cwd = "/work" } }
-plugin.setup({ command = "claude" })
+setup_claude({ command = "claude" })
 local params = split("b")
 check("Split in the current session", params.session_id, "s")
 check("Split the focused pane", params.anchor_id, "b")
@@ -173,10 +188,40 @@ end
 
 ok = pcall(split, "b", { direction = "below" })
 check("Reject an unknown direction argument", ok, false)
-ok, err = pcall(plugin.setup, { split_key = "cmd+shift+i", split_direction = "below" })
+ok, err = pcall(setup_claude, { split_key = "cmd+shift+i", split_direction = "below" })
 check("Reject an unknown split_direction", ok, false)
 check("List the split directions", tostring(err):match("right, left, down, or up"), "right, left, down, or up")
 
+actions = {}
+plugin.setup({
+  apps = {
+    claude = { command = "claude --continue" },
+    nvim = { tab_key = "cmd+e", split_key = "cmd+shift+e", split_direction = "down" },
+  },
+})
+actions.nvim_tab.run({ session_id = "s", block_id = "b" })
+check("Type the app name without a command", block_options.initial_input, "nvim\n")
+actions.nvim_split.run({ session_id = "s", block_id = "b" })
+check("Type the app name into the split", split_params.layout.block.options.initial_input, "nvim\n")
+check("Keep the command of each app", open("b").initial_input, "claude --continue\n")
+check("Bind tab_key to the app", binds["cmd+e"], "nvim_tab")
+check("Bind split_key to the app", binds["cmd+shift+e"], "nvim_split")
+check("Bind split_direction to the app", bind_args["cmd+shift+e"].direction, "down")
+
+actions = {}
+for _, name in ipairs({ "my app", "claude-code", "" }) do
+  ok, err = pcall(plugin.setup, { apps = { claude = {}, [name] = {} } })
+  check("Reject the app name '" .. name .. "'", ok, false)
+  check(
+    "Explain app names",
+    tostring(err):match("letters, digits, and underscores"),
+    "letters, digits, and underscores"
+  )
+end
+check("Reject apps given as a list", pcall(plugin.setup, { apps = { { command = "nvim" } } }), false)
+check("Register nothing when an app is invalid", next(actions), nil)
+
+setup_claude({})
 new_split_error = "conflict"
 ok, err = pcall(split, "b")
 check("Fail when the pane cannot be split", ok, false)

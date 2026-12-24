@@ -1,6 +1,6 @@
 # Type claude into an interactive shell
 
-Status: Accepted
+Status: Accepted. The plugin name, action names, and options are now decided in [Launch any registered app](20261224T155511Z-launch-any-registered-app.md).
 
 ## Context
 
