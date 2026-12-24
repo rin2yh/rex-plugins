@@ -118,6 +118,14 @@ function M.setup(opts)
     if type(name) ~= "string" or not name:match("^[%w_]+$") then
       error("launcher: app names must use only letters, digits, and underscores: " .. tostring(name))
     end
+    if type(app) ~= "table" then
+      error("launcher: the options of " .. name .. " must be a table")
+    end
+    for _, option in ipairs({ "command", "title", "keywords" }) do
+      if app[option] and type(app[option]) ~= "string" then
+        error("launcher: the " .. option .. " of " .. name .. " must be a string")
+      end
+    end
     placement(app.split_direction or "right")
     table.insert(names, name)
   end

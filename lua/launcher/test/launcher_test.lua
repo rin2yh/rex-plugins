@@ -219,6 +219,14 @@ for _, name in ipairs({ "my app", "claude-code", "" }) do
   )
 end
 check("Reject apps given as a list", pcall(plugin.setup, { apps = { { command = "nvim" } } }), false)
+ok, err = pcall(plugin.setup, { apps = { claude = {}, nvim = "nvim ." } })
+check("Reject app options given as a string", ok, false)
+check("Explain app options", tostring(err):match("nvim must be a table"), "nvim must be a table")
+for _, option in ipairs({ "command", "title", "keywords" }) do
+  ok, err = pcall(plugin.setup, { apps = { claude = {}, nvim = { [option] = { "nvim" } } } })
+  check("Reject a " .. option .. " given as a list", ok, false)
+  check("Explain the type of " .. option, tostring(err):match(option .. " of nvim must"), option .. " of nvim must")
+end
 check("Register nothing when an app is invalid", next(actions), nil)
 
 setup_claude({})
