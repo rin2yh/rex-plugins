@@ -20,7 +20,7 @@ Create the tab with focus, then run `rex -C <client> do session.select` in a det
 
 Run that command through the login shell. The Rex server's own `PATH` can lack the directory that holds `rex`, such as `/opt/homebrew/bin`. `csh` and `tcsh` reject `-l` together with `-c`, so run them with `-c` alone. They still read `.cshrc` or `.tcshrc`.
 
-Name the plugin `claude_launcher` and the action `claude_tab`. The plugin can then open Claude Code in other places, such as a split pane, with one action for each.
+Name the plugin `claude_launcher` and the action `claude_tab`. The plugin can then open Claude Code in other places, such as a split pane, with one action for each. The key option is `tab_key`, not `open_key` as in `pane_picker`, so that each action can have its own key option.
 
 Bind no key by default, so that installing the plugin does not replace an existing shortcut. `cmd+t` keeps opening a plain shell.
 

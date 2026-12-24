@@ -72,10 +72,10 @@ local function open(block_id, client_id)
 end
 
 plugin.setup()
-check("Bind nothing without open_key", next(binds), nil)
+check("Bind nothing without tab_key", next(binds), nil)
 
-plugin.setup({ open_key = "cmd+i" })
-check("Bind open_key to claude_tab", binds["cmd+i"], "claude_tab")
+plugin.setup({ tab_key = "cmd+i" })
+check("Bind tab_key to claude_tab", binds["cmd+i"], "claude_tab")
 
 process = { foreground = { cwd = "/work" }, ancestors = { { cwd = "/other" } } }
 local options = open("b")

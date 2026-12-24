@@ -69,8 +69,8 @@ local M = {}
 function M.setup(opts)
   opts = opts or {}
   config.command = opts.command or config.command
-  if opts.open_key then
-    rex.bind(opts.open_key, "claude_tab")
+  if opts.tab_key then
+    rex.bind(opts.tab_key, "claude_tab")
   end
 end
 

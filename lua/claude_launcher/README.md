@@ -13,13 +13,13 @@ Requires the `claude` command, and `rex` on your login shell's `PATH`.
 
 ```lua
 require("rex_pack").setup({
-  { "rin2yh/rex-plugins", main = "claude_launcher", opts = { open_key = "cmd+i" } },
+  { "rin2yh/rex-plugins", main = "claude_launcher", opts = { tab_key = "cmd+i" } },
 })
 ```
 
 `opts`:
 
-- `open_key`: the key that opens the tab. If you leave it out, no key is bound. You can also bind the `claude_tab` action yourself.
+- `tab_key`: the key that opens the tab. If you leave it out, no key is bound. You can also bind the `claude_tab` action yourself.
 - `command`: the command line typed into the shell. Defaults to `"claude"`. For example, `"claude --continue"` continues the last conversation in the directory.
 
 The tab starts in the working directory of the focused pane. If Rex does not know that directory, it starts in your home directory.
