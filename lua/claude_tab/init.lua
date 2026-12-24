@@ -12,17 +12,26 @@ local function working_directory(ctx)
     method = "process",
     args = {},
   })
-  local running = process and (process.foreground or (process.ancestors and process.ancestors[1]))
-  return running and running.cwd
+  if not process then
+    return nil
+  end
+  if process.foreground and process.foreground.cwd then
+    return process.foreground.cwd
+  end
+  for _, ancestor in ipairs(process.ancestors or {}) do
+    if ancestor.cwd then
+      return ancestor.cwd
+    end
+  end
+  return nil
 end
 
 local function show(ctx, window_id)
   local command =
     string.format("rex -C %s do session.select session_id=%s window_id=%s", ctx.client_id, ctx.session_id, window_id)
-  local started, err = rex.exec.start(
-    { os.getenv("SHELL") or "/bin/sh", "-lc", command },
-    { detach = true, stdout = false, stderr = false }
-  )
+  local shell = os.getenv("SHELL") or "/bin/sh"
+  local flags = shell:match("/t?csh$") and "-c" or "-lc"
+  local started, err = rex.exec.start({ shell, flags, command }, { detach = true, stdout = false, stderr = false })
   if not started then
     rex.log("warn", "claude_tab: cannot show the new tab: " .. tostring(err))
   end

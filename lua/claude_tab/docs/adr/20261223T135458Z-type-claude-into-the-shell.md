@@ -14,11 +14,11 @@ A new block that is given no `cwd` starts in the home directory, not in the dire
 
 Start the block without `command` and pass `claude` and a newline as `initial_input`. The block is then an ordinary interactive login shell, whichever shell the user has.
 
-Read the working directory from the `process` method of the focused block and pass it as `cwd`. Leave it out when there is no focused block or the block is not a terminal.
+Read the working directory from the `process` method of the focused block and pass it as `cwd`. Leave it out when there is no focused block or the block is not a terminal. Rex cannot read the directory of another user's process, such as `sudo` or macOS `top`, so use the nearest parent process that has one.
 
 Create the tab with focus, then run `rex -C <client> do session.select` in a detached process, as `pane_picker` does. Focus on the server alone does not change which tab the app shows. `rex.client.queue` was tried first, but with a key press the app often stayed on the old tab. The app performs queued actions as soon as the action returns, probably before it learns about the new tab. Calling `client.perform` inside the action was not chosen, because it waits for the client that is itself waiting for the action.
 
-Run that command through the login shell. The Rex server's own `PATH` can lack the directory that holds `rex`, such as `/opt/homebrew/bin`.
+Run that command through the login shell. The Rex server's own `PATH` can lack the directory that holds `rex`, such as `/opt/homebrew/bin`. `csh` and `tcsh` reject `-l` together with `-c`, so run them with `-c` alone. They still read `.cshrc` or `.tcshrc`.
 
 Bind no key by default, so that installing the plugin does not replace an existing shortcut. `cmd+t` keeps opening a plain shell.
 

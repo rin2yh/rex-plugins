@@ -7,10 +7,15 @@ local process
 local new_window_error
 local selected
 local detached
+local shell
 local shell_flag
+local login_shell = "/bin/zsh"
 local exec_error
 local logged
 
+rawset(os, "getenv", function(name)
+  return name == "SHELL" and login_shell or nil
+end)
 rawset(rex, "action", function(spec)
   actions[spec.name] = spec
 end)
@@ -42,6 +47,7 @@ rawset(rex, "exec", {
     if exec_error then
       return nil, exec_error
     end
+    shell = command[1]
     shell_flag = command[2]
     selected = command[3]
     detached = opts.detach
@@ -60,8 +66,8 @@ local function check(name, actual, expected)
   end
 end
 
-local function open(block_id)
-  actions.claude_tab.run({ session_id = "s", block_id = block_id })
+local function open(block_id, client_id)
+  actions.claude_tab.run({ session_id = "s", block_id = block_id, client_id = client_id })
   return block_options
 end
 
@@ -82,6 +88,12 @@ check("Start the usual shell", options.command, nil)
 process = { ancestors = { { cwd = "/other" } } }
 check("Use the parent process without a foreground process", open("b").cwd, "/other")
 
+process = { foreground = { name = "top" }, ancestors = { { name = "sudo" }, { cwd = "/work" }, { cwd = "/other" } } }
+check("Skip processes whose directory cannot be read", open("b").cwd, "/work")
+
+process = { foreground = { name = "top" } }
+check("Leave out the directory when no process has one", open("b").cwd, nil)
+
 process = nil
 check("Leave out the directory for a pane that is not a terminal", open("b").cwd, nil)
 check("Leave out the directory without a focused pane", open(nil).cwd, nil)
@@ -90,13 +102,20 @@ plugin.setup({ command = "claude --continue" })
 check("Type a custom command", open("b").initial_input, "claude --continue\n")
 
 check("Select nothing without a client", selected, nil)
-actions.claude_tab.run({ session_id = "s", block_id = "b", client_id = "c" })
+open("b", "c")
 check("Show the new tab in the client", selected, "rex -C c do session.select session_id=s window_id=w")
+check("Run the user's shell", shell, "/bin/zsh")
 check("Find rex through the login shell", shell_flag, "-lc")
 check("Keep the command running after the action returns", detached, true)
 
+for _, path in ipairs({ "/bin/tcsh", "/bin/csh" }) do
+  login_shell = path
+  open("b", "c")
+  check("Leave out the login flag that " .. path .. " rejects", shell_flag, "-c")
+end
+
 exec_error = "not found"
-actions.claude_tab.run({ session_id = "s", block_id = "b", client_id = "c" })
+open("b", "c")
 check("Log why the new tab cannot be shown", logged, "claude_tab: cannot show the new tab: not found")
 
 new_window_error = "session_not_found"
