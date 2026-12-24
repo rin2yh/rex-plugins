@@ -77,6 +77,12 @@ local function check(name, actual, expected)
   end
 end
 
+local function check_error(name, expected, run, ...)
+  local ok, err = pcall(run, ...)
+  check(name, ok, false)
+  check(name .. " with a message", tostring(err):match(expected), expected)
+end
+
 local function open(block_id, client_id)
   actions.claude_tab.run({ session_id = "s", block_id = block_id, client_id = client_id })
   return block_options
@@ -110,7 +116,7 @@ check("Leave claude_split unbound without split_key", next(binds, "cmd+i"), nil)
 
 setup_claude({ split_key = "cmd+shift+i" })
 check("Bind split_key to claude_split", binds["cmd+shift+i"], "claude_split")
-check("Split to the right without split_direction", bind_args["cmd+shift+i"].direction, "right")
+check("Leave the direction to claude_split without split_direction", bind_args["cmd+shift+i"].direction, nil)
 setup_claude({ split_key = "cmd+shift+i", split_direction = "down" })
 check("Bind split_key with split_direction", bind_args["cmd+shift+i"].direction, "down")
 
@@ -156,9 +162,7 @@ open("b", "c")
 check("Log why the new tab cannot be shown", logged, "launcher: cannot show the new tab: not found")
 
 new_window_error = "session_not_found"
-local ok, err = pcall(open, "b")
-check("Fail when the tab cannot be opened", ok, false)
-check("Report why the tab cannot be opened", tostring(err):match("session_not_found"), "session_not_found")
+check_error("Fail when the tab cannot be opened", "session_not_found", open, "b")
 
 new_window_error = nil
 process = { foreground = { cwd = "/work" } }
@@ -186,11 +190,13 @@ for direction, expected in pairs({
   check("Split in direction " .. direction, placement({ direction = direction }), expected)
 end
 
-ok = pcall(split, "b", { direction = "below" })
-check("Reject an unknown direction argument", ok, false)
-ok, err = pcall(setup_claude, { split_key = "cmd+shift+i", split_direction = "below" })
-check("Reject an unknown split_direction", ok, false)
-check("List the split directions", tostring(err):match("right, left, down, or up"), "right, left, down, or up")
+check_error("Reject an unknown direction argument", "right, left, down, or up", split, "b", { direction = "below" })
+check_error(
+  "Reject an unknown split_direction",
+  "right, left, down, or up",
+  setup_claude,
+  { split_direction = "below" }
+)
 
 actions = {}
 plugin.setup({
@@ -210,27 +216,30 @@ check("Bind split_direction to the app", bind_args["cmd+shift+e"].direction, "do
 
 actions = {}
 for _, name in ipairs({ "my app", "claude-code", "" }) do
-  ok, err = pcall(plugin.setup, { apps = { claude = {}, [name] = {} } })
-  check("Reject the app name '" .. name .. "'", ok, false)
-  check(
-    "Explain app names",
-    tostring(err):match("letters, digits, and underscores"),
-    "letters, digits, and underscores"
+  check_error(
+    "Reject the app name '" .. name .. "'",
+    "letters, digits, and underscores",
+    plugin.setup,
+    { apps = { claude = {}, [name] = {} } }
   )
 end
 check("Reject apps given as a list", pcall(plugin.setup, { apps = { { command = "nvim" } } }), false)
-ok, err = pcall(plugin.setup, { apps = { claude = {}, nvim = "nvim ." } })
-check("Reject app options given as a string", ok, false)
-check("Explain app options", tostring(err):match("nvim must be a table"), "nvim must be a table")
+check_error(
+  "Reject app options given as a string",
+  "nvim must be a table",
+  plugin.setup,
+  { apps = { claude = {}, nvim = "nvim ." } }
+)
 for _, option in ipairs({ "command", "title", "keywords" }) do
-  ok, err = pcall(plugin.setup, { apps = { claude = {}, nvim = { [option] = { "nvim" } } } })
-  check("Reject a " .. option .. " given as a list", ok, false)
-  check("Explain the type of " .. option, tostring(err):match(option .. " of nvim must"), option .. " of nvim must")
+  check_error(
+    "Reject a " .. option .. " given as a list",
+    option .. " of nvim must",
+    plugin.setup,
+    { apps = { claude = {}, nvim = { [option] = { "nvim" } } } }
+  )
 end
 check("Register nothing when an app is invalid", next(actions), nil)
 
 setup_claude({})
 new_split_error = "conflict"
-ok, err = pcall(split, "b")
-check("Fail when the pane cannot be split", ok, false)
-check("Report why the pane cannot be split", tostring(err):match("conflict"), "conflict")
+check_error("Fail when the pane cannot be split", "conflict", split, "b")

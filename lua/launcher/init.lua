@@ -6,7 +6,7 @@ local splits = {
 }
 
 local function placement(direction)
-  return splits[direction] or error("launcher: the split direction must be right, left, down, or up")
+  return splits[direction or "right"] or error("launcher: the split direction must be right, left, down, or up")
 end
 
 local function working_directory(ctx)
@@ -86,7 +86,7 @@ local function register(name, app)
     keywords = "split pane " .. keywords,
     args = { direction = "string?" },
     run = function(ctx, args)
-      local split = placement(args and args.direction or "right")
+      local split = placement(args and args.direction)
       local pane, err = rex.session.new_split({
         session_id = ctx.session_id,
         anchor_id = ctx.block_id,
@@ -105,7 +105,7 @@ local function register(name, app)
     rex.bind(app.tab_key, name .. "_tab")
   end
   if app.split_key then
-    rex.bind(app.split_key, name .. "_split", { direction = app.split_direction or "right" })
+    rex.bind(app.split_key, name .. "_split", { direction = app.split_direction })
   end
 end
 
@@ -126,7 +126,7 @@ function M.setup(opts)
         error("launcher: the " .. option .. " of " .. name .. " must be a string")
       end
     end
-    placement(app.split_direction or "right")
+    placement(app.split_direction)
     table.insert(names, name)
   end
   table.sort(names)
