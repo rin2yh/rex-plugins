@@ -1,8 +1,8 @@
 # claude_launcher
 
-Open a new tab in the current session with Claude Code running in it.
+Open Claude Code in a new tab of the current session, or in a split beside the focused pane.
 
-The tab runs your usual login shell and types `claude` into it, so aliases, functions, and `PATH` from files like `.zshrc` apply. When you quit Claude Code, you are back at the shell prompt.
+The new tab or pane runs your usual login shell and types `claude` into it, so aliases, functions, and `PATH` from files like `.zshrc` apply. When you quit Claude Code, you are back at the shell prompt.
 
 Requires the `claude` command, and `rex` on your login shell's `PATH`.
 
@@ -13,13 +13,19 @@ Requires the `claude` command, and `rex` on your login shell's `PATH`.
 
 ```lua
 require("rex_pack").setup({
-  { "rin2yh/rex-plugins", main = "claude_launcher", opts = { tab_key = "cmd+i" } },
+  {
+    "rin2yh/rex-plugins",
+    main = "claude_launcher",
+    opts = { tab_key = "cmd+i", split_key = "cmd+shift+i" },
+  },
 })
 ```
 
 `opts`:
 
 - `tab_key`: the key that opens the tab. If you leave it out, no key is bound. You can also bind the `claude_tab` action yourself.
+- `split_key`: the key that splits the focused pane. If you leave it out, no key is bound. You can also bind the `claude_split` action yourself.
+- `split_direction`: where the new pane goes: `"right"`, `"left"`, `"down"`, or `"up"`. Defaults to `"right"`.
 - `command`: the command line typed into the shell. Defaults to `"claude"`. For example, `"claude --continue"` continues the last conversation in the directory.
 
-The tab starts in the working directory of the focused pane. If Rex does not know that directory, it starts in your home directory.
+The tab or pane starts in the working directory of the focused pane. If Rex does not know that directory, it starts in your home directory.

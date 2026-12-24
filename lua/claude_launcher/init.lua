@@ -1,5 +1,13 @@
 local config = {
   command = "claude",
+  split_direction = "right",
+}
+
+local splits = {
+  right = { direction = "horizontal", side = "after" },
+  left = { direction = "horizontal", side = "before" },
+  down = { direction = "vertical", side = "after" },
+  up = { direction = "vertical", side = "before" },
 }
 
 local function working_directory(ctx)
@@ -26,6 +34,18 @@ local function working_directory(ctx)
   return nil
 end
 
+local function claude_layout(ctx)
+  return {
+    block = {
+      flavor = "com.superlogical.terminal.shell",
+      options = {
+        cwd = working_directory(ctx),
+        initial_input = config.command .. "\n",
+      },
+    },
+  }
+end
+
 local function show(ctx, window_id)
   local command =
     string.format("rex -C %s do session.select session_id=%s window_id=%s", ctx.client_id, ctx.session_id, window_id)
@@ -45,15 +65,7 @@ rex.action({
     local tab, err = rex.session.new_window({
       session_id = ctx.session_id,
       focus = true,
-      layout = {
-        block = {
-          flavor = "com.superlogical.terminal.shell",
-          options = {
-            cwd = working_directory(ctx),
-            initial_input = config.command .. "\n",
-          },
-        },
-      },
+      layout = claude_layout(ctx),
     })
     if not tab then
       error(err)
@@ -64,13 +76,42 @@ rex.action({
   end,
 })
 
+rex.action({
+  name = "claude_split",
+  title = "Split Pane with Claude",
+  keywords = "split pane claude agent new",
+  run = function(ctx)
+    local split = splits[config.split_direction]
+    local pane, err = rex.session.new_split({
+      session_id = ctx.session_id,
+      anchor_id = ctx.block_id,
+      direction = split.direction,
+      side = split.side,
+      focus = true,
+      layout = claude_layout(ctx),
+    })
+    if not pane then
+      error(err)
+    end
+  end,
+})
+
 local M = {}
 
 function M.setup(opts)
   opts = opts or {}
   config.command = opts.command or config.command
+  if opts.split_direction then
+    if not splits[opts.split_direction] then
+      error("claude_launcher: split_direction must be right, left, down, or up")
+    end
+    config.split_direction = opts.split_direction
+  end
   if opts.tab_key then
     rex.bind(opts.tab_key, "claude_tab")
+  end
+  if opts.split_key then
+    rex.bind(opts.split_key, "claude_split")
   end
 end
 
