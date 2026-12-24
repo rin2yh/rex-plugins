@@ -1,5 +1,6 @@
 local actions = {}
 local binds = {}
+local bind_args = {}
 local session_id
 local focus
 local block_options
@@ -21,8 +22,9 @@ end)
 rawset(rex, "action", function(spec)
   actions[spec.name] = spec
 end)
-rawset(rex, "bind", function(key, action)
+rawset(rex, "bind", function(key, action, args)
   binds[key] = action
+  bind_args[key] = args
 end)
 rawset(rex, "call", function(method, params)
   assert(method == "block.method" and params.method == "process", "unexpected call " .. method)
@@ -80,8 +82,8 @@ local function open(block_id, client_id)
   return block_options
 end
 
-local function split(block_id)
-  actions.claude_split.run({ session_id = "s", block_id = block_id, client_id = "c" })
+local function split(block_id, args)
+  actions.claude_split.run({ session_id = "s", block_id = block_id }, args)
   return split_params
 end
 
@@ -94,6 +96,9 @@ check("Leave claude_split unbound without split_key", next(binds, "cmd+i"), nil)
 
 plugin.setup({ split_key = "cmd+shift+i" })
 check("Bind split_key to claude_split", binds["cmd+shift+i"], "claude_split")
+check("Split to the right without split_direction", bind_args["cmd+shift+i"].direction, "right")
+plugin.setup({ split_key = "cmd+shift+i", split_direction = "down" })
+check("Bind split_key with split_direction", bind_args["cmd+shift+i"].direction, "down")
 
 process = { foreground = { cwd = "/work" }, ancestors = { { cwd = "/other" } } }
 local options = open("b")
@@ -151,8 +156,8 @@ check("Start the split in the directory of the focused pane", params.layout.bloc
 check("Type claude into the split", params.layout.block.options.initial_input, "claude\n")
 check("Let Rex choose the pane without a focused pane", split(nil).anchor_id, nil)
 
-local function placement()
-  local placed = split("b")
+local function placement(args)
+  local placed = split("b", args)
   return placed.direction .. " " .. placed.side
 end
 
@@ -163,12 +168,13 @@ for direction, expected in pairs({
   down = "vertical after",
   up = "vertical before",
 }) do
-  plugin.setup({ split_direction = direction })
-  check("Split in direction " .. direction, placement(), expected)
+  check("Split in direction " .. direction, placement({ direction = direction }), expected)
 end
 
-ok, err = pcall(plugin.setup, { split_direction = "below" })
-check("Reject an unknown split direction", ok, false)
+ok = pcall(split, "b", { direction = "below" })
+check("Reject an unknown direction argument", ok, false)
+ok, err = pcall(plugin.setup, { split_key = "cmd+shift+i", split_direction = "below" })
+check("Reject an unknown split_direction", ok, false)
 check("List the split directions", tostring(err):match("right, left, down, or up"), "right, left, down, or up")
 
 new_split_error = "conflict"

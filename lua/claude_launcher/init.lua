@@ -1,6 +1,5 @@
 local config = {
   command = "claude",
-  split_direction = "right",
 }
 
 local splits = {
@@ -9,6 +8,10 @@ local splits = {
   down = { direction = "vertical", side = "after" },
   up = { direction = "vertical", side = "before" },
 }
+
+local function placement(direction)
+  return splits[direction] or error("claude_launcher: the split direction must be right, left, down, or up")
+end
 
 local function working_directory(ctx)
   if not ctx.block_id then
@@ -80,8 +83,9 @@ rex.action({
   name = "claude_split",
   title = "Split Pane with Claude",
   keywords = "split pane claude agent new",
-  run = function(ctx)
-    local split = splits[config.split_direction]
+  args = { direction = "string?" },
+  run = function(ctx, args)
+    local split = placement(args and args.direction or "right")
     local pane, err = rex.session.new_split({
       session_id = ctx.session_id,
       anchor_id = ctx.block_id,
@@ -101,17 +105,13 @@ local M = {}
 function M.setup(opts)
   opts = opts or {}
   config.command = opts.command or config.command
-  if opts.split_direction then
-    if not splits[opts.split_direction] then
-      error("claude_launcher: split_direction must be right, left, down, or up")
-    end
-    config.split_direction = opts.split_direction
-  end
   if opts.tab_key then
     rex.bind(opts.tab_key, "claude_tab")
   end
   if opts.split_key then
-    rex.bind(opts.split_key, "claude_split")
+    local direction = opts.split_direction or "right"
+    placement(direction)
+    rex.bind(opts.split_key, "claude_split", { direction = direction })
   end
 end
 

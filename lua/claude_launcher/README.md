@@ -23,9 +23,15 @@ require("rex_pack").setup({
 
 `opts`:
 
-- `tab_key`: the key that opens the tab. If you leave it out, no key is bound. You can also bind the `claude_tab` action yourself.
-- `split_key`: the key that splits the focused pane. If you leave it out, no key is bound. You can also bind the `claude_split` action yourself.
-- `split_direction`: where the new pane goes: `"right"`, `"left"`, `"down"`, or `"up"`. Defaults to `"right"`.
+- `tab_key`: the key that opens the tab.
+- `split_key`: the key that splits the focused pane.
+- `split_direction`: where `split_key` puts the new pane: `"right"`, `"left"`, `"down"`, or `"up"`. Defaults to `"right"`.
 - `command`: the command line typed into the shell. Defaults to `"claude"`. For example, `"claude --continue"` continues the last conversation in the directory.
+
+Keys you leave out are not bound. You can also bind the `claude_tab` and `claude_split` actions yourself, for example to split in a second direction:
+
+```lua
+rex.bind("ctrl+cmd+shift+i", "claude_split", { direction = "down" })
+```
 
 The tab or pane starts in the working directory of the focused pane. If Rex does not know that directory, it starts in your home directory.

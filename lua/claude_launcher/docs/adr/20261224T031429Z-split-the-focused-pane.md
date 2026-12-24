@@ -12,7 +12,7 @@ Status: Accepted
 
 Add a `claude_split` action with its own `split_key`, so that the tab and the split are both available at the same time. Both actions build the new block in the same way.
 
-Set the direction with one option, `split_direction`, and default to `right`, like `cmd+d` in Rex. One action for each direction was not chosen, because it would add four actions and four key options for a choice that rarely changes. Name the values `right`, `left`, `down`, and `up`, as Rex's `pane.split` action does. Reject any other value in `setup`, so that a typing mistake shows up when the configuration loads and not on the first key press.
+Take the direction as an argument of the action, as Rex's `pane.split` does, and default to `right`, like `cmd+d` in Rex. The `split_direction` option only sets the argument that `split_key` passes. One action for each direction was not chosen, because it would add four actions and four key options. A direction stored in the plugin was not chosen, because only one direction could then be used at a time. Name the values `right`, `left`, `down`, and `up`, as `pane.split` does. Rex 1.0.1 does not enforce an `enum` in the argument schema, so the action rejects any other value itself. `setup` also checks `split_direction`, so that a typing mistake shows up when the configuration loads and not on the first key press.
 
 Pass the focused block of the action as the anchor. Leave it out when there is none, and Rex splits the focused block of the active window.
 
@@ -22,5 +22,5 @@ Suggest `cmd+shift+i` in the README, next to `cmd+i` for the tab. It is not in R
 
 ## Consequences
 
-- To use two directions, bind keys to your own actions.
+- To use a second direction, bind another key to `claude_split` with a `direction` argument.
 - Splitting a zoomed pane ends the zoom, because the new pane takes the focus.
