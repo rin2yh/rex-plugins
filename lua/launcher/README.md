@@ -35,9 +35,9 @@ Options for each app, all optional:
 - `keywords`: extra search keywords for the actions, separated by spaces.
 - `tab_key`: the key that opens the tab.
 - `split_key`: the key that splits the focused pane.
-- `split_direction`: where `split_key` puts the new pane: `"right"`, `"left"`, `"down"`, or `"up"`. Defaults to `"right"`.
+- `split_direction`: where `split_key` puts the new pane: `"auto"`, `"right"`, `"left"`, `"down"`, or `"up"`. Defaults to `"auto"`, which divides the longer side of the focused pane, like `cmd+enter` in Rex: a wide pane is split to the right and a tall one down.
 
-Keys you leave out are not bound. You can also bind the actions yourself, for example to split in a second direction:
+Keys you leave out are not bound. You can also bind the actions yourself, for example to always split down with a second key:
 
 ```lua
 rex.bind("ctrl+cmd+shift+i", "claude_split", { direction = "down" })
@@ -53,4 +53,4 @@ This plugin replaces `claude_launcher`. Change `main` to `"launcher"`, and `subd
 opts = { apps = { claude = { tab_key = "cmd+i", split_key = "cmd+shift+i", keywords = "agent" } } }
 ```
 
-The `claude_tab` and `claude_split` actions keep their names, so your own bindings still work.
+The `claude_tab` and `claude_split` actions keep their names, so your own bindings still work. Splits used to go to the right by default. To keep that, set `split_direction = "right"`, or pass `{ direction = "right" }` in your own bindings.

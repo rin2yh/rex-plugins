@@ -5,6 +5,7 @@ local session_id
 local focus
 local block_options
 local process
+local size
 local new_window_error
 local split_params
 local new_split_error
@@ -27,12 +28,13 @@ rawset(rex, "bind", function(key, action, args)
   bind_args[key] = args
 end)
 rawset(rex, "call", function(method, params)
-  assert(method == "block.method" and params.method == "process", "unexpected call " .. method)
+  assert(method == "block.method", "unexpected call " .. method)
   assert(params.session_id == "s" and params.block_id == "b", "unexpected block")
-  if not process then
+  local results = { process = process, size = size }
+  if not results[params.method] then
     return nil, "no such method"
   end
-  return process
+  return results[params.method]
 end)
 rawset(rex, "session", {
   new_window = function(params)
@@ -180,7 +182,15 @@ local function placement(args)
   return placed.direction .. " " .. placed.side
 end
 
-check("Split to the right by default", placement(), "horizontal after")
+check("Split to the right when the pane has no size", placement(), "horizontal after")
+size = { columns = 100, rows = 40, cell_width_px = 10, cell_height_px = 20 }
+check("Split a wide pane to the right by default", placement(), "horizontal after")
+size = { columns = 60, rows = 40, cell_width_px = 10, cell_height_px = 20 }
+check("Split a tall pane down by default", placement(), "vertical after")
+check("Split a tall pane down with auto", placement({ direction = "auto" }), "vertical after")
+size = { columns = 60, rows = 40, cell_width_px = 0, cell_height_px = 0 }
+check("Split to the right without a cell size", placement(), "horizontal after")
+size = { columns = 60, rows = 40, cell_width_px = 10, cell_height_px = 20 }
 for direction, expected in pairs({
   right = "horizontal after",
   left = "horizontal before",
@@ -190,10 +200,16 @@ for direction, expected in pairs({
   check("Split in direction " .. direction, placement({ direction = direction }), expected)
 end
 
-check_error("Reject an unknown direction argument", "right, left, down, or up", split, "b", { direction = "below" })
+check_error(
+  "Reject an unknown direction argument",
+  "auto, right, left, down, or up",
+  split,
+  "b",
+  { direction = "below" }
+)
 check_error(
   "Reject an unknown split_direction",
-  "right, left, down, or up",
+  "auto, right, left, down, or up",
   setup_claude,
   { split_direction = "below" }
 )

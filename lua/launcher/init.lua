@@ -1,4 +1,5 @@
 local splits = {
+  auto = {},
   right = { direction = "horizontal", side = "after" },
   left = { direction = "horizontal", side = "before" },
   down = { direction = "vertical", side = "after" },
@@ -6,19 +7,31 @@ local splits = {
 }
 
 local function placement(direction)
-  return splits[direction or "right"] or error("launcher: the split direction must be right, left, down, or up")
+  return splits[direction or "auto"] or error("launcher: the split direction must be auto, right, left, down, or up")
 end
 
-local function working_directory(ctx)
+local function block_method(ctx, method)
   if not ctx.block_id then
     return nil
   end
-  local process = rex.call("block.method", {
+  return rex.call("block.method", {
     session_id = ctx.session_id,
     block_id = ctx.block_id,
-    method = "process",
+    method = method,
     args = {},
   })
+end
+
+local function best_fit(ctx)
+  local size = block_method(ctx, "size")
+  if size and size.rows * size.cell_height_px > size.columns * size.cell_width_px then
+    return splits.down
+  end
+  return splits.right
+end
+
+local function working_directory(ctx)
+  local process = block_method(ctx, "process")
   if not process then
     return nil
   end
@@ -87,6 +100,9 @@ local function register(name, app)
     args = { direction = "string?" },
     run = function(ctx, args)
       local split = placement(args and args.direction)
+      if split == splits.auto then
+        split = best_fit(ctx)
+      end
       local pane, err = rex.session.new_split({
         session_id = ctx.session_id,
         anchor_id = ctx.block_id,
