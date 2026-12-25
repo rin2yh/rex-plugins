@@ -26,7 +26,7 @@ require("rex_pack").setup({
 })
 ```
 
-Each key in `apps` is the name of an app. It can use letters, digits, and underscores. An app named `nvim` gets two actions: `nvim_tab` opens it in a new tab, and `nvim_split` opens it in a split.
+Each key in `apps` is the name of an app. It can use lowercase letters, digits, and underscores. An app named `nvim` gets two actions: `nvim_tab` opens it in a new tab, and `nvim_split` opens it in a split.
 
 Options for each app, all optional:
 

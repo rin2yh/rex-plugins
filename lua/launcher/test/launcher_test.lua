@@ -6,6 +6,7 @@ local focus
 local block_options
 local process
 local size
+local view
 local new_window_error
 local split_params
 local new_split_error
@@ -37,6 +38,10 @@ rawset(rex, "call", function(method, params)
   return results[params.method]
 end)
 rawset(rex, "session", {
+  view = function(params)
+    assert(params.session_id == "s", "unexpected session")
+    return view
+  end,
   new_window = function(params)
     if new_window_error then
       return nil, new_window_error
@@ -188,6 +193,30 @@ check("Split a wide pane to the right by default", placement(), "horizontal afte
 size = { columns = 60, rows = 40, cell_width_px = 10, cell_height_px = 20 }
 check("Split a tall pane down by default", placement(), "vertical after")
 check("Split a tall pane down with auto", placement({ direction = "auto" }), "vertical after")
+size = { columns = 100, rows = 40, cell_width_px = 10, cell_height_px = 20 }
+view = {
+  windows = {
+    {
+      tiled_zoomed_block_id = "b",
+      layers = {
+        {
+          kind = "tiled",
+          layout = {
+            rect = { 0, 0, 1, 1 },
+            split = {
+              before = { block_id = "a", rect = { 0, 0, 0.5, 1 } },
+              after = { block_id = "b", rect = { 0.5, 0, 0.5, 1 } },
+            },
+          },
+        },
+      },
+    },
+  },
+}
+check("Split a zoomed pane by its size in the layout", placement(), "vertical after")
+view.windows[1].tiled_zoomed_block_id = nil
+check("Use the reported size when the pane is not zoomed", placement(), "horizontal after")
+view = nil
 size = { columns = 60, rows = 40, cell_width_px = 0, cell_height_px = 0 }
 check("Split to the right without a cell size", placement(), "horizontal after")
 size = { columns = 60, rows = 40, cell_width_px = 10, cell_height_px = 20 }
@@ -231,10 +260,10 @@ check("Bind split_key to the app", binds["cmd+shift+e"], "nvim_split")
 check("Bind split_direction to the app", bind_args["cmd+shift+e"].direction, "down")
 
 actions = {}
-for _, name in ipairs({ "my app", "claude-code", "" }) do
+for _, name in ipairs({ "my app", "claude-code", "Neovim", "" }) do
   check_error(
     "Reject the app name '" .. name .. "'",
-    "letters, digits, and underscores",
+    "lowercase letters, digits, and underscores",
     plugin.setup,
     { apps = { claude = {}, [name] = {} } }
   )

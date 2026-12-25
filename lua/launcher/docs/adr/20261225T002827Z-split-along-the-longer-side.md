@@ -16,6 +16,8 @@ Add the direction `auto` and make it the default. Read the `size` of the focused
 
 Compare pixels and not cells, because a cell is about twice as tall as it is wide.
 
+A zoomed terminal reports the size of the whole window, but the split ends the zoom and divides the pane at its place in the layout. When the pane is zoomed, scale the size by the share of the window that `session.view` gives for the pane.
+
 Split to the right when there is no size to compare: no focused pane, a pane that is not a terminal, or a client that does not report the cell size.
 
 Queueing `pane.split.auto` and then typing the command into the new pane was not chosen. The app performs it after the action returns, so the action does not know the new pane.

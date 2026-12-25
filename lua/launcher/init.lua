@@ -22,12 +22,43 @@ local function block_method(ctx, method)
   })
 end
 
+local function find_rect(node, block_id)
+  if not node then
+    return nil
+  end
+  if node.block_id == block_id then
+    return node.rect
+  end
+  if node.split then
+    return find_rect(node.split.before, block_id) or find_rect(node.split.after, block_id)
+  end
+  return nil
+end
+
+local function unzoomed_share(ctx)
+  local view = rex.session.view({ session_id = ctx.session_id })
+  for _, window in ipairs(view and view.windows or {}) do
+    if window.tiled_zoomed_block_id == ctx.block_id then
+      for _, layer in ipairs(window.layers or {}) do
+        local rect = layer.kind == "tiled" and find_rect(layer.layout, ctx.block_id)
+        if rect then
+          return rect[3], rect[4]
+        end
+      end
+    end
+  end
+  return 1, 1
+end
+
 local function best_fit(ctx)
   local size = block_method(ctx, "size")
-  if size and size.rows * size.cell_height_px > size.columns * size.cell_width_px then
-    return splits.down
+  if not size then
+    return splits.right
   end
-  return splits.right
+  local width_share, height_share = unzoomed_share(ctx)
+  local width = size.columns * size.cell_width_px * width_share
+  local height = size.rows * size.cell_height_px * height_share
+  return height > width and splits.down or splits.right
 end
 
 local function working_directory(ctx)
@@ -131,8 +162,8 @@ function M.setup(opts)
   local apps = opts and opts.apps or {}
   local names = {}
   for name, app in pairs(apps) do
-    if type(name) ~= "string" or not name:match("^[%w_]+$") then
-      error("launcher: app names must use only letters, digits, and underscores: " .. tostring(name))
+    if type(name) ~= "string" or not name:match("^[a-z0-9_]+$") then
+      error("launcher: app names must use only lowercase letters, digits, and underscores: " .. tostring(name))
     end
     if type(app) ~= "table" then
       error("launcher: the options of " .. name .. " must be a table")
