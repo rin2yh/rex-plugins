@@ -23,24 +23,19 @@ local function block_method(ctx, method)
 end
 
 local function find_rect(node, block_id)
-  if not node then
-    return nil
-  end
   if node.block_id == block_id then
     return node.rect
   end
-  if node.split then
-    return find_rect(node.split.before, block_id) or find_rect(node.split.after, block_id)
-  end
-  return nil
+  local split = node.split
+  return split and (find_rect(split.before, block_id) or find_rect(split.after, block_id))
 end
 
 local function unzoomed_share(ctx)
   local view = rex.session.view({ session_id = ctx.session_id })
   for _, window in ipairs(view and view.windows or {}) do
-    if window.tiled_zoomed_block_id == ctx.block_id then
-      for _, layer in ipairs(window.layers or {}) do
-        local rect = layer.kind == "tiled" and find_rect(layer.layout, ctx.block_id)
+    if window.zoomed_block_id == ctx.block_id then
+      for _, layer in ipairs(window.layers) do
+        local rect = find_rect(layer.layout, ctx.block_id)
         if rect then
           return rect[3], rect[4]
         end

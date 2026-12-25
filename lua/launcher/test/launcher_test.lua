@@ -187,17 +187,19 @@ local function placement(args)
   return placed.direction .. " " .. placed.side
 end
 
+local wide = { columns = 100, rows = 40, cell_width_px = 10, cell_height_px = 20 }
+local tall = { columns = 60, rows = 40, cell_width_px = 10, cell_height_px = 20 }
 check("Split to the right when the pane has no size", placement(), "horizontal after")
-size = { columns = 100, rows = 40, cell_width_px = 10, cell_height_px = 20 }
+size = wide
 check("Split a wide pane to the right by default", placement(), "horizontal after")
-size = { columns = 60, rows = 40, cell_width_px = 10, cell_height_px = 20 }
+size = tall
 check("Split a tall pane down by default", placement(), "vertical after")
 check("Split a tall pane down with auto", placement({ direction = "auto" }), "vertical after")
-size = { columns = 100, rows = 40, cell_width_px = 10, cell_height_px = 20 }
+size = wide
 view = {
   windows = {
     {
-      tiled_zoomed_block_id = "b",
+      zoomed_block_id = "b",
       layers = {
         {
           kind = "tiled",
@@ -214,12 +216,15 @@ view = {
   },
 }
 check("Split a zoomed pane by its size in the layout", placement(), "vertical after")
-view.windows[1].tiled_zoomed_block_id = nil
+view.windows[1].layers[1].layout.split.after.block_id = "c"
+view.windows[1].layers[2] = { kind = "floating", layout = { block_id = "b", rect = { 0.1, 0.1, 0.2, 0.8 } } }
+check("Split a zoomed floating pane by its size in the layout", placement(), "vertical after")
+view.windows[1].zoomed_block_id = nil
 check("Use the reported size when the pane is not zoomed", placement(), "horizontal after")
 view = nil
 size = { columns = 60, rows = 40, cell_width_px = 0, cell_height_px = 0 }
 check("Split to the right without a cell size", placement(), "horizontal after")
-size = { columns = 60, rows = 40, cell_width_px = 10, cell_height_px = 20 }
+size = tall
 for direction, expected in pairs({
   right = "horizontal after",
   left = "horizontal before",
