@@ -1,6 +1,6 @@
 # Split the focused pane with a separate action
 
-Status: Accepted
+Status: Accepted. The plugin name, action names, and options are now decided in [Launch any registered app](20261224T155511Z-launch-any-registered-app.md), and the default direction in [Split along the longer side by default](20261225T002827Z-split-along-the-longer-side.md).
 
 ## Context
 
