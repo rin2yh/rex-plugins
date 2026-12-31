@@ -17,12 +17,28 @@ local function exists(path)
   return false
 end
 
+local function run(cmd)
+  local r = rex.exec(cmd) or { ok = false, stdout = "", stderr = cmd[1] .. " not found" }
+  r.stderr = (r.stderr or ""):gsub("%s+$", "")
+  return r
+end
+
 local function git(args)
   local cmd = { "git" }
   for _, a in ipairs(args) do
     table.insert(cmd, a)
   end
-  return rex.exec(cmd)
+  return run(cmd)
+end
+
+local function read_line(path)
+  local f = io.open(path)
+  if not f then
+    return nil
+  end
+  local line = f:read("*l")
+  f:close()
+  return line
 end
 
 local function warn(spec, msg)
@@ -38,13 +54,7 @@ local function url_of(spec)
 end
 
 local function head_of(path)
-  local f = io.open(path .. "/.git/HEAD")
-  if not f then
-    return nil
-  end
-  local head = f:read("*l")
-  f:close()
-  return head
+  return read_line(path .. "/.git/HEAD")
 end
 
 local function normalize(spec)
