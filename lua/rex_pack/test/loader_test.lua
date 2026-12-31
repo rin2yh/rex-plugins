@@ -89,6 +89,55 @@ check(
   conflict.conflict ~= nil and read("@WORK@/plugins/conflict/.git/HEAD"):match("^@FIRST@") ~= nil
 )
 
+check(
+  "release_url points at the GitHub release of the tag",
+  plugins.release_url({ "o/r" }, "1.2.3", "f.tar.gz") == "https://github.com/o/r/releases/download/v1.2.3/f.tar.gz"
+)
+check(
+  "release_url accepts a GitHub clone URL",
+  plugins.release_url({ "https://github.com/o/r.git" }, "1.2.3", "f")
+    == "https://github.com/o/r/releases/download/v1.2.3/f"
+)
+check("release_url is nil for other sources", plugins.release_url({ "file:///tmp/r" }, "1.2.3", "f") == nil)
+
+plugins.bin_root = "@WORK@/bin"
+rawset(plugins, "release_url", function(_, version, file)
+  return "file://@WORK@/releases/v" .. version .. "/" .. file
+end)
+
+local installed = "@WORK@/bin/hello/1.2.3/hello"
+plugins.setup({ { src, name = "binned", main = "hello", bin = "hello", opts = { word = "bin" } } })
+check("bin downloads the release for the plugin's VERSION", exists(installed))
+check("bin passes the binary path to setup", read("@WORK@/bin.out") == installed)
+check("bin keeps the other opts", read("@WORK@/setup.out") == "bin")
+check("bin installs an executable", rex.exec({ installed }).stdout == "1.2.3\n")
+check("bin leaves no download directory behind", not exists("@WORK@/bin/hello/.download"))
+
+check(
+  "bin falls back to the newest installed version on a checksum mismatch",
+  plugins.bin({ name = "tampered", bin = "hello" }, "@WORK@/tampered") == installed
+)
+check("bin does not install a file that fails the checksum", not exists("@WORK@/bin/hello/2.0.0"))
+check(
+  "bin falls back to the newest installed version when the download fails",
+  plugins.bin({ name = "unreleased", bin = "hello" }, "@WORK@/unreleased") == installed
+)
+check(
+  "bin prefers a local build in dir",
+  plugins.bin({ name = "dev", dir = "@WORK@/dev", bin = "hello" }, "@WORK@/dev") == "@WORK@/dev/bin/hello"
+)
+check("bin ignores a local build outside dir", plugins.bin({ name = "dev", bin = "hello" }, "@WORK@/dev") == installed)
+check(
+  "bin installs a new version",
+  plugins.bin({ name = "upgraded", bin = "hello" }, "@WORK@/upgraded") == "@WORK@/bin/hello/1.10.0/hello"
+)
+check("bin removes the old versions after an install", not exists("@WORK@/bin/hello/1.2.3"))
+rex.exec({ "rm", "-rf", "@WORK@/bin" })
+check(
+  "bin returns nil without raising when VERSION is missing",
+  plugins.bin({ name = "unversioned", bin = "hello" }, "@WORK@/unversioned") == nil
+)
+
 if failures > 0 then
   error(failures .. " test(s) failed")
 end
