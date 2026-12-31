@@ -50,7 +50,8 @@ Install and load:
 ## Consequences
 
 - `curl`, `tar`, and `sha256sum` or `shasum` are needed for specs with `bin`. Specs without it still need only git.
-- Both plugins take `run`, `exists`, `expand`, and `read_line` from `rex_pack.util`, so `rex_bin_pack` needs the `lua/rex_pack` directory beside it. The module is `lua/rex_pack/util/init.lua` because `package.path` only has `?/init.lua`.
+- Both plugins take `run`, `exists`, `expand`, and `read_line` from `rex_util`, a directory of its own beside them. Shared code inside one plugin would make the other depend on it.
+- A `subdir` checkout of `lua/rex_pack` or `lua/rex_bin_pack` alone does not include `lua/rex_util`. Both are loaded from the full clone in the repository README.
 - A `subdir` checkout of one plugin does not include `lua/rex_bin_pack`. It is found through the clone that provides rex_pack.
 - The first start after a new version waits for the download, as it does for the clone. `curl` gives up after 300 seconds.
 - Without `rev`, `VERSION` on `main` names the last release, so the Lua files can be newer than the binary until the next release.
