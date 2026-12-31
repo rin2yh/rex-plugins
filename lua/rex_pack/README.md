@@ -26,7 +26,7 @@ Spec keys:
 - `subdir`: check out only this directory, such as `lua/pane_picker`.
 - `main`: the module to load. Its `setup` is called with `opts`, if it has one.
 - `opts`: passed to `setup`.
-- `bin`: the name of a binary to install from the repository's GitHub Releases. Its path is passed to `setup` as `opts.bin`. See [Binaries](#binaries).
+- `bin`: the name of a binary for [rex_bin_pack](../rex_bin_pack) to install. Its path is passed to `setup` as `opts.bin`, or `nil` when it cannot be installed.
 
 Specs with the same `name` share one clone. If their `rev`s differ, the first one wins.
 
@@ -42,25 +42,9 @@ Specs that share a clone add their `subdir` to it. A spec without `subdir` check
 
 If a plugin fails to clone or load, rex_pack logs a warning and moves on. If `rev` fails to check out, it logs a warning and loads the current checkout.
 
-## Binaries
-
-A plugin that needs a compiled binary sets `bin`:
-
-```lua
-{ "rin2yh/rex-plugins", rev = "v1.0.0", main = "hello", bin = "hello" }
-```
-
-rex_pack reads the version from `lua/<bin>/VERSION` in the plugin's checkout and downloads `<bin>_<os>_<arch>.tar.gz` from the `v<version>` release into `~/.local/share/rex/bin/<bin>/<version>/`. It checks the file against the release's `checksums.txt`. This needs `curl`, `tar`, and `sha256sum` or `shasum`, and `[1]` must be a GitHub repository.
-
-The download runs only when that version is missing, so the first start after a new version waits for it. After it installs, the older versions are removed.
-
-If the download or the checksum fails, rex_pack logs a warning and passes the newest installed version. With none installed, `opts.bin` is `nil`.
-
-When the plugin is loaded from `dir`, a build at `<dir>/bin/<bin>` is used instead of a download.
-
 ## Updating
 
-`update` runs `git pull --ff-only` on each clone. It skips specs with `rev` and specs loaded from `dir`. A binary set with `bin` follows on the next `setup`, when `VERSION` has changed.
+`update` runs `git pull --ff-only` on each clone. It skips specs with `rev` and specs loaded from `dir`.
 
 ```lua
 require("rex_pack").update({
