@@ -4,6 +4,8 @@
 
 Each plugin lives in `lua/<name>/` with its own `init.lua`, `README.md`, and, if it has tests, `test/run.sh`.
 
+Code shared by plugins lives in `lua/rex_plugins/<name>/init.lua` and is loaded with `require("rex_plugins.<name>")`. `lua/rex_plugins/` is not a plugin.
+
 ## Setup
 
 Tools are pinned in `mise.toml`. Install them and enable the git hooks:

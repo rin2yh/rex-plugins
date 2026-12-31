@@ -1,4 +1,4 @@
-local util = require("rex_util")
+local util = require("rex_plugins.util")
 
 local M = {}
 

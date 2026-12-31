@@ -16,7 +16,7 @@ require("rex_pack").setup({
 })
 ```
 
-To call it yourself, pass `ensure` the same spec and the plugin's checkout. It uses [rex_util](../rex_util), which is on `package.path` after the code in the [repository README](../../README.md):
+To call it yourself, pass `ensure` the same spec and the plugin's checkout. It uses [rex_plugins.util](../rex_plugins/util), which is on `package.path` after the code in the [repository README](../../README.md):
 
 ```lua
 local path = require("rex_bin_pack").ensure({ "rin2yh/rex-plugins", bin = "hello" }, checkout)
