@@ -1,37 +1,12 @@
+local util = require("rex_pack.util")
+
 local M = {}
 
 local HOME = os.getenv("HOME")
 
 M.root = HOME .. "/.local/share/rex/bin"
 
-local function expand(path)
-  return (path:gsub("^~", HOME))
-end
-
-local function exists(path)
-  local f = io.open(path)
-  if f then
-    f:close()
-    return true
-  end
-  return false
-end
-
-local function run(cmd)
-  local r = rex.exec(cmd) or { ok = false, stdout = "", stderr = cmd[1] .. " not found" }
-  r.stderr = (r.stderr or ""):gsub("%s+$", "")
-  return r
-end
-
-local function read_line(path)
-  local f = io.open(path)
-  if not f then
-    return nil
-  end
-  local line = f:read("*l")
-  f:close()
-  return line
-end
+local expand, exists, run, read_line = util.expand, util.exists, util.run, util.read_line
 
 local function warn(spec, msg)
   rex.log("warn", "rex_bin_pack: " .. (spec.name and spec.name .. ": " or "") .. spec.bin .. ": " .. msg)

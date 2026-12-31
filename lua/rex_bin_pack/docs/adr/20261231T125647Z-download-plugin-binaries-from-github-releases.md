@@ -25,7 +25,7 @@ Release:
 Install and load:
 
 - The download lives in its own plugin, `rex_bin_pack`, so rex_pack still needs only git. Its name keeps `pack` to show that it installs things for other plugins.
-- `ensure` takes a rex_pack spec and the plugin's checkout, and returns the path. A plugin can call it without rex_pack.
+- `ensure` takes a rex_pack spec and the plugin's checkout, and returns the path. A plugin can call it without `rex_pack.setup`.
 - A spec takes a `bin` key, such as `bin = "pane_picker"`. It is not tied to one plugin. rex_pack loads `rex_bin_pack` only for specs that set it.
 - The binary is optional. A plugin decides what to do without one, such as running a Lua implementation.
 - `rex_bin_pack` reads the version from `lua/<bin>/VERSION` and the platform from `uname -sm`. It downloads `<bin>_<os>_<arch>.tar.gz` and `checksums.txt` from the `v<version>` release with `curl`, only when `~/.local/share/rex/bin/<bin>/<version>/<bin>` is missing.
@@ -50,7 +50,7 @@ Install and load:
 ## Consequences
 
 - `curl`, `tar`, and `sha256sum` or `shasum` are needed for specs with `bin`. Specs without it still need only git.
-- `rex_bin_pack` repeats a few small helpers from rex_pack, such as `run` and `exists`, so that neither depends on the other.
+- Both plugins take `run`, `exists`, `expand`, and `read_line` from `rex_pack.util`, so `rex_bin_pack` needs the `lua/rex_pack` directory beside it. The module is `lua/rex_pack/util/init.lua` because `package.path` only has `?/init.lua`.
 - A `subdir` checkout of one plugin does not include `lua/rex_bin_pack`. It is found through the clone that provides rex_pack.
 - The first start after a new version waits for the download, as it does for the clone. `curl` gives up after 300 seconds.
 - Without `rev`, `VERSION` on `main` names the last release, so the Lua files can be newer than the binary until the next release.
