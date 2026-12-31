@@ -18,9 +18,4 @@ jobs:
       - name: Install Rex
         run: brew install --cask rex-app
       - name: Run plugin tests
-        run: |
-          for test_script in lua/*/test/run.sh; do
-            if [ -x "$test_script" ]; then
-              "$test_script"
-            fi
-          done
+        run: ./scripts/run-tests.sh

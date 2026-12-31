@@ -23,6 +23,7 @@ on:
       - 'lua/*/test/**'
       - 'mise.toml'
       - 'scripts/check-comments.sh'
+      - 'scripts/run-tests.sh'
       - 'stylua.toml'
   workflow_dispatch:
 
