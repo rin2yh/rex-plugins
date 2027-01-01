@@ -2,8 +2,9 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
-mkdir -p "${1:-dist}"
-out=$(cd "${1:-dist}" && pwd)
+out=${1:-dist}
+mkdir -p "$out"
+out=$(cd "$out" && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
