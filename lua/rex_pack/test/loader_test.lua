@@ -60,11 +60,7 @@ local sp = plugins.setup({ { src, name = "sparse", subdir = "lua/hello", main = 
 check("subdir loads the plugin", sp.sparse ~= nil and read("@WORK@/setup.out") == "sparse")
 check("subdir checks out only that directory", not exists("@WORK@/plugins/sparse/lua/other/init.lua"))
 
-check("subdir leaves out the root VERSION", not exists("@WORK@/plugins/sparse/VERSION"))
-
-plugins.ensure({ src, name = "sparsebin", subdir = "lua/hello", bin = "hello" })
-check("subdir with bin checks out the root VERSION", read("@WORK@/plugins/sparsebin/VERSION") == "1.2.3\n")
-check("subdir with bin keeps out the other directories", not exists("@WORK@/plugins/sparsebin/lua/other/init.lua"))
+check("subdir checks out the root VERSION", read("@WORK@/plugins/sparse/VERSION") == "1.2.3\n")
 
 plugins.ensure({ src, name = "sparse", subdir = "lua/other" })
 check("another subdir adds its directory", exists("@WORK@/plugins/sparse/lua/other/init.lua"))
@@ -94,6 +90,17 @@ check(
   "the first rev wins for a shared clone",
   conflict.conflict ~= nil and read("@WORK@/plugins/conflict/.git/HEAD"):match("^@FIRST@") ~= nil
 )
+
+package.loaded.rex_bin_pack = {
+  ensure = function(spec, dir)
+    return dir .. "/bin/" .. spec.bin
+  end,
+}
+plugins.setup({ { src, name = "hello", main = "hello", bin = "hello", opts = { word = "bin" } } })
+check("bin passes the path from rex_bin_pack to setup", read("@WORK@/bin.out") == "@WORK@/plugins/hello/bin/hello")
+check("bin keeps the other opts", read("@WORK@/setup.out") == "bin")
+plugins.setup({ { src, name = "hello", main = "hello" } })
+check("without bin, setup gets no bin", read("@WORK@/bin.out") == "nil")
 
 if failures > 0 then
   error(failures .. " test(s) failed")

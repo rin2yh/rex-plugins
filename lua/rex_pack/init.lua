@@ -2,11 +2,9 @@ local util = require("rex_plugins.util")
 
 local M = {}
 
-local HOME = os.getenv("HOME")
-
-M.root = HOME .. "/.local/share/rex/plugins"
-
 local expand, exists, run, read_line = util.expand, util.exists, util.run, util.read_line
+
+M.root = expand("~/.local/share/rex/plugins")
 
 local function git(args)
   local cmd = { "git" }
@@ -78,7 +76,11 @@ local function sparse(path)
   return false
 end
 
-local function include(path, pattern)
+local function patterns(subdir)
+  return { "/" .. subdir .. "/", "/VERSION" }
+end
+
+function M.include(path, subdir)
   if not sparse(path) then
     return
   end
@@ -86,18 +88,20 @@ local function include(path, pattern)
   if not f then
     return
   end
-  local content = f:read("*a")
+  local present = {}
+  for line in f:lines() do
+    present[line] = true
+  end
   f:close()
-  for line in content:gmatch("[^\n]+") do
-    if line == pattern then
-      return
+  local args = { "-C", path, "sparse-checkout", "add", "--skip-checks" }
+  for _, pattern in ipairs(patterns(subdir)) do
+    if not present[pattern] then
+      table.insert(args, pattern)
     end
   end
-  git({ "-C", path, "sparse-checkout", "add", "--skip-checks", pattern })
-end
-
-function M.include(path, subdir)
-  include(path, "/" .. subdir .. "/")
+  if #args > 5 then
+    git(args)
+  end
 end
 
 function M.ensure(spec)
@@ -125,7 +129,11 @@ function M.ensure(spec)
       return nil
     end
     if spec.subdir then
-      git({ "-C", path, "sparse-checkout", "set", "--no-cone", "--skip-checks", "/" .. spec.subdir .. "/" })
+      local args = { "-C", path, "sparse-checkout", "set", "--no-cone", "--skip-checks" }
+      for _, pattern in ipairs(patterns(spec.subdir)) do
+        table.insert(args, pattern)
+      end
+      git(args)
       if not spec.rev then
         git({ "-C", path, "reset", "--quiet", "--hard" })
       end
@@ -134,9 +142,6 @@ function M.ensure(spec)
 
   if spec.subdir then
     M.include(path, spec.subdir)
-    if spec.bin then
-      include(path, "/VERSION")
-    end
   elseif sparse(path) then
     git({ "-C", path, "sparse-checkout", "disable" })
   end
@@ -180,12 +185,12 @@ function M.setup(specs)
       loaded[spec.name] = dir
       if spec.main then
         local ok, err = pcall(function()
-          local opts = spec.opts or {}
+          local opts = {}
+          for k, v in pairs(spec.opts or {}) do
+            opts[k] = v
+          end
           if spec.bin then
-            opts = { bin = require("rex_bin_pack").ensure(spec, dir) }
-            for k, v in pairs(spec.opts or {}) do
-              opts[k] = v
-            end
+            opts.bin = require("rex_bin_pack").ensure(spec, dir)
           end
           local mod = require(spec.main)
           if mod.setup then

@@ -11,23 +11,7 @@ local function check(name, cond)
   end
 end
 
-local function read(path)
-  local f = io.open(path)
-  if not f then
-    return nil
-  end
-  local s = f:read("*a")
-  f:close()
-  return s
-end
-
-local function exists(path)
-  local f = io.open(path)
-  if f then
-    f:close()
-  end
-  return f ~= nil
-end
+local exists = require("rex_plugins.util").exists
 
 check(
   "release_url points at the GitHub release of the tag",
@@ -52,11 +36,6 @@ check(
 )
 check("installs an executable", rex.exec({ installed }).stdout == "1.2.3\n")
 check("leaves no download directory behind", not exists("@WORK@/bin/hello/.download"))
-
-require("rex_pack").setup({
-  { dir = "@WORK@/released", name = "released", main = "hello", bin = "hello", opts = { word = "hi" } },
-})
-check("rex_pack passes the path to setup with the other opts", read("@WORK@/setup.out") == "hi " .. installed)
 
 check(
   "falls back to the newest installed version on a checksum mismatch",

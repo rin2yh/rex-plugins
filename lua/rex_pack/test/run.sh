@@ -10,6 +10,7 @@ mkdir -p "$src/lua/hello"
 cat >"$src/lua/hello/init.lua" <<EOF
 return { setup = function(opts)
   local f = io.open("$work/setup.out", "w"); f:write(opts.word or "nil"); f:close()
+  f = io.open("$work/bin.out", "w"); f:write(opts.bin or "nil"); f:close()
 end }
 EOF
 echo 1.2.3 >"$src/VERSION"

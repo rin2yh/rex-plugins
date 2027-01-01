@@ -30,7 +30,7 @@ Install and load:
 - `rex_bin_pack` reads the version from the root `VERSION` and the platform from `uname -sm`. It downloads `<bin>_<os>_<arch>.tar.gz` and `checksums.txt` from the `v<version>` release with `curl`, only when `~/.local/share/rex/bin/<bin>/<version>/<bin>` is missing.
 - `rex_bin_pack` compares the SHA-256 with `sha256sum`, or `shasum -a 256` where that is missing, and installs nothing on a mismatch.
 - The download is extracted in `.download` under `bin/<bin>/` and moved into place when it is complete.
-- A `subdir` checkout does not include the root `VERSION`, so rex_pack adds `/VERSION` to the sparse checkout of specs that set `bin`.
+- rex_pack adds `/VERSION` to every sparse checkout, so a `subdir` checkout has the version too. It does this for all `subdir` specs, so that checking out a repository does not depend on `bin`.
 - With rex_pack, `setup` receives the absolute path as `opts.bin`. The plugin passes it to `rex.plugin`. The version in the path changes the declaration, so a config reload should restart the plugin with the new binary.
 - If the binary cannot be installed, `rex_bin_pack` logs a warning and uses the newest installed version. With none installed, `opts.bin` is `nil`.
 - After a new version installs, `rex_bin_pack` removes the other versions.

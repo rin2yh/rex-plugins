@@ -2,11 +2,9 @@ local util = require("rex_plugins.util")
 
 local M = {}
 
-local HOME = os.getenv("HOME")
-
-M.root = HOME .. "/.local/share/rex/bin"
-
 local expand, exists, run, read_line = util.expand, util.exists, util.run, util.read_line
+
+M.root = expand("~/.local/share/rex/bin")
 
 local function warn(spec, msg)
   rex.log("warn", "rex_bin_pack: " .. (spec.name and spec.name .. ": " or "") .. spec.bin .. ": " .. msg)
@@ -99,7 +97,9 @@ local function install(spec, version)
   local file = name .. "_" .. plat .. ".tar.gz"
 
   local base = M.root .. "/" .. name
+  local dest = base .. "/" .. version
   local tmp = base .. "/.download"
+  local archive = tmp .. "/" .. file
   run({ "rm", "-rf", tmp })
   local r = run({ "mkdir", "-p", tmp .. "/out" })
   if not r.ok then
@@ -129,23 +129,23 @@ local function install(spec, version)
   if not expected then
     return fail(file .. " is not in checksums.txt")
   end
-  r = download(M.release_url(spec, version, file), tmp .. "/" .. file)
+  r = download(M.release_url(spec, version, file), archive)
   if not r.ok then
     return fail("download of " .. file .. " failed: " .. r.stderr)
   end
-  if sha256(tmp .. "/" .. file) ~= expected:lower() then
+  if sha256(archive) ~= expected:lower() then
     return fail("checksum mismatch for " .. file)
   end
 
-  r = run({ "tar", "-xzf", tmp .. "/" .. file, "-C", tmp .. "/out" })
+  r = run({ "tar", "-xzf", archive, "-C", tmp .. "/out" })
   if not r.ok then
     return fail("extract failed: " .. r.stderr)
   end
   if not exists(tmp .. "/out/" .. name) then
     return fail(file .. " does not contain " .. name)
   end
-  run({ "rm", "-rf", base .. "/" .. version })
-  r = run({ "mv", tmp .. "/out", base .. "/" .. version })
+  run({ "rm", "-rf", dest })
+  r = run({ "mv", tmp .. "/out", dest })
   run({ "rm", "-rf", tmp })
   if not r.ok then
     return nil, r.stderr

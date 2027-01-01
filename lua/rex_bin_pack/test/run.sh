@@ -27,7 +27,7 @@ release() {
   (cd "$out" && sum "$archive" >checksums.txt)
 }
 checkout() {
-  mkdir -p "$work/$1/lua/hello"
+  mkdir -p "$work/$1"
   echo "$2" >"$work/$1/VERSION"
 }
 release 1.2.3
@@ -35,19 +35,13 @@ release 1.10.0
 release 2.0.0
 echo "0000 $archive" >"$work/releases/v2.0.0/checksums.txt"
 checkout released 1.2.3
-cat >"$work/released/lua/hello/init.lua" <<LUA
-return { setup = function(opts)
-  local f = io.open("$work/setup.out", "w"); f:write(opts.word, " ", opts.bin or "nil"); f:close()
-end }
-LUA
 checkout tampered 2.0.0
 checkout unreleased 9.9.9
 checkout upgraded 1.10.0
 checkout dev 1.2.3
 mkdir -p "$work/dev/bin"
 touch "$work/dev/bin/hello"
-checkout unversioned 1.2.3
-rm "$work/unversioned/VERSION"
+mkdir -p "$work/unversioned"
 
 sed "s|@REPO@|$repo|g; s|@WORK@|$work|g" "$repo/lua/rex_bin_pack/test/bin_test.lua" >"$work/test.lua"
 if rex do "$work/test.lua" 2>"$work/rex.stderr"; then

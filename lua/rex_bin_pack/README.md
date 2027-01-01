@@ -27,7 +27,7 @@ Spec keys:
 - `[1]`: `owner/repo` on GitHub, or a GitHub clone URL. Optional when `dir` has a local build.
 - `bin`: the name of the binary.
 - `dir`: a local checkout. A build at `<dir>/bin/<bin>` is used instead of a download.
-- `name`: used in log messages. Defaults to `bin`.
+- `name`: added to log messages, before `bin`.
 
 ## How it works
 
@@ -37,7 +37,7 @@ The download runs only when that version is missing, so the first start after a 
 
 If the download or the checksum fails, rex_bin_pack logs a warning and returns the newest installed version. With none installed, it returns `nil`, so a plugin can keep working without its binary.
 
-With a `subdir` spec, rex_pack also checks out the root `VERSION` when `bin` is set.
+rex_pack checks out the root `VERSION` for `subdir` specs too.
 
 ## Publishing a binary
 
