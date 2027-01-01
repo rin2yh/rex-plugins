@@ -165,9 +165,9 @@ function M.ensure(spec, dir)
   end
 
   local reason
-  local version = read_line(dir .. "/lua/" .. name .. "/VERSION")
+  local version = read_line(dir .. "/VERSION")
   if not version then
-    reason = "lua/" .. name .. "/VERSION not found"
+    reason = "VERSION not found"
   elseif not parse_version(version) then
     reason = "invalid version: " .. version
   else

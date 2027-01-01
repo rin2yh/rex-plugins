@@ -26,7 +26,7 @@ Spec keys:
 - `subdir`: check out only this directory, such as `lua/pane_picker`.
 - `main`: the module to load. Its `setup` is called with `opts`, if it has one.
 - `opts`: passed to `setup`.
-- `bin`: the name of a binary for [rex_bin_pack](../rex_bin_pack) to install. Its path is passed to `setup` as `opts.bin`, or `nil` when it cannot be installed.
+- `bin`: the name of a binary for [rex_bin_pack](../rex_bin_pack) to install. Its path is passed to `setup` as `opts.bin`, or `nil` when it cannot be installed. With `subdir`, the root `VERSION` is checked out too.
 
 Specs with the same `name` share one clone. If their `rev`s differ, the first one wins.
 

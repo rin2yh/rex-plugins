@@ -28,7 +28,7 @@ release() {
 }
 checkout() {
   mkdir -p "$work/$1/lua/hello"
-  echo "$2" >"$work/$1/lua/hello/VERSION"
+  echo "$2" >"$work/$1/VERSION"
 }
 release 1.2.3
 release 1.10.0
@@ -47,14 +47,14 @@ checkout dev 1.2.3
 mkdir -p "$work/dev/bin"
 touch "$work/dev/bin/hello"
 checkout unversioned 1.2.3
-rm "$work/unversioned/lua/hello/VERSION"
+rm "$work/unversioned/VERSION"
 
 sed "s|@REPO@|$repo|g; s|@WORK@|$work|g" "$repo/lua/rex_bin_pack/test/bin_test.lua" >"$work/test.lua"
 if rex do "$work/test.lua" 2>"$work/rex.stderr"; then
   awk '
     /^warn: rex_bin_pack: tampered: hello: checksum mismatch for hello_[a-z0-9_]+\.tar\.gz; using 1\.2\.3$/ { next }
     /^warn: rex_bin_pack: unreleased: hello: download of checksums\.txt failed: .*; using 1\.2\.3$/ { next }
-    /^warn: rex_bin_pack: hello: lua\/hello\/VERSION not found$/ { next }
+    /^warn: rex_bin_pack: hello: VERSION not found$/ { next }
     { print }
   ' "$work/rex.stderr" >&2
 else

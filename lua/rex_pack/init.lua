@@ -78,7 +78,7 @@ local function sparse(path)
   return false
 end
 
-function M.include(path, subdir)
+local function include(path, pattern)
   if not sparse(path) then
     return
   end
@@ -86,7 +86,6 @@ function M.include(path, subdir)
   if not f then
     return
   end
-  local pattern = "/" .. subdir .. "/"
   local content = f:read("*a")
   f:close()
   for line in content:gmatch("[^\n]+") do
@@ -95,6 +94,10 @@ function M.include(path, subdir)
     end
   end
   git({ "-C", path, "sparse-checkout", "add", "--skip-checks", pattern })
+end
+
+function M.include(path, subdir)
+  include(path, "/" .. subdir .. "/")
 end
 
 function M.ensure(spec)
@@ -131,6 +134,9 @@ function M.ensure(spec)
 
   if spec.subdir then
     M.include(path, spec.subdir)
+    if spec.bin then
+      include(path, "/VERSION")
+    end
   elseif sparse(path) then
     git({ "-C", path, "sparse-checkout", "disable" })
   end

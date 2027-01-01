@@ -12,6 +12,7 @@ return { setup = function(opts)
   local f = io.open("$work/setup.out", "w"); f:write(opts.word or "nil"); f:close()
 end }
 EOF
+echo 1.2.3 >"$src/VERSION"
 mkdir -p "$src/lua/other"
 echo 'return {}' >"$src/lua/other/init.lua"
 git -C "$src" init -q

@@ -60,6 +60,12 @@ local sp = plugins.setup({ { src, name = "sparse", subdir = "lua/hello", main = 
 check("subdir loads the plugin", sp.sparse ~= nil and read("@WORK@/setup.out") == "sparse")
 check("subdir checks out only that directory", not exists("@WORK@/plugins/sparse/lua/other/init.lua"))
 
+check("subdir leaves out the root VERSION", not exists("@WORK@/plugins/sparse/VERSION"))
+
+plugins.ensure({ src, name = "sparsebin", subdir = "lua/hello", bin = "hello" })
+check("subdir with bin checks out the root VERSION", read("@WORK@/plugins/sparsebin/VERSION") == "1.2.3\n")
+check("subdir with bin keeps out the other directories", not exists("@WORK@/plugins/sparsebin/lua/other/init.lua"))
+
 plugins.ensure({ src, name = "sparse", subdir = "lua/other" })
 check("another subdir adds its directory", exists("@WORK@/plugins/sparse/lua/other/init.lua"))
 check("another subdir keeps the first one", exists("@WORK@/plugins/sparse/lua/hello/init.lua"))

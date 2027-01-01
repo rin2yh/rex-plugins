@@ -18,7 +18,6 @@ Release:
 - `.tagpr` sets `release = draft`. The workflow uploads `<name>_<os>_<arch>.tar.gz` and `checksums.txt`, then publishes the release. Releases here are immutable, so files cannot be added after publishing.
 - When tagpr sets no tag, the workflow looks for a draft release named after `VERSION` and finishes it from that tag. A build or upload that failed is retried by the next run, because tagpr does not set the tag again.
 - The targets are `darwin` and `linux` on `amd64` and `arm64`. The plugin runs on the Rex server's machine, and Rex supports macOS and Linux.
-- `.tagpr` lists `lua/pane_picker/VERSION` in `versionFile`. A `subdir` checkout does not include the root `VERSION`.
 - The repository keeps one tag, as in [Version the repository with one tag](../../../rex_pack/docs/adr/20261214T091524Z-03-version-the-repository-with-one-tag.md).
 - The workflow uses the Go on the runner. The `toolchain` line in `go.mod` selects the version, so no extra action needs pinning.
 
@@ -28,9 +27,10 @@ Install and load:
 - `ensure` takes a rex_pack spec and the plugin's checkout, and returns the path. A plugin can call it without `rex_pack.setup`.
 - A spec takes a `bin` key, such as `bin = "pane_picker"`. It is not tied to one plugin. rex_pack loads `rex_bin_pack` only for specs that set it.
 - The binary is optional. A plugin decides what to do without one, such as running a Lua implementation.
-- `rex_bin_pack` reads the version from `lua/<bin>/VERSION` and the platform from `uname -sm`. It downloads `<bin>_<os>_<arch>.tar.gz` and `checksums.txt` from the `v<version>` release with `curl`, only when `~/.local/share/rex/bin/<bin>/<version>/<bin>` is missing.
+- `rex_bin_pack` reads the version from the root `VERSION` and the platform from `uname -sm`. It downloads `<bin>_<os>_<arch>.tar.gz` and `checksums.txt` from the `v<version>` release with `curl`, only when `~/.local/share/rex/bin/<bin>/<version>/<bin>` is missing.
 - `rex_bin_pack` compares the SHA-256 with `sha256sum`, or `shasum -a 256` where that is missing, and installs nothing on a mismatch.
 - The download is extracted in `.download` under `bin/<bin>/` and moved into place when it is complete.
+- A `subdir` checkout does not include the root `VERSION`, so rex_pack adds `/VERSION` to the sparse checkout of specs that set `bin`.
 - With rex_pack, `setup` receives the absolute path as `opts.bin`. The plugin passes it to `rex.plugin`. The version in the path changes the declaration, so a config reload should restart the plugin with the new binary.
 - If the binary cannot be installed, `rex_bin_pack` logs a warning and uses the newest installed version. With none installed, `opts.bin` is `nil`.
 - After a new version installs, `rex_bin_pack` removes the other versions.
@@ -41,6 +41,7 @@ Install and load:
 
 - Commit the binaries to the repository. Works with rex_pack as it was, but every release grows the history.
 - Ask users to run `go install`. Needs Go on every machine, and the path does not change with the version.
+- Keep a copy of the version in `lua/<name>/VERSION`, bumped by tagpr together with the root file. The copy always holds the same value, and every plugin with a binary would need a line in `.tagpr`.
 - Build the download into rex_pack. Every user would carry the code and its requirements, and plugins loaded another way could not use it.
 - Put the binary inside the clone. Mixes downloaded files with the git checkout.
 - Trigger the build from the tag in a separate workflow. Needs a GitHub App token.
