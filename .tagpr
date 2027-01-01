@@ -1,6 +1,6 @@
 [tagpr]
     releaseBranch = main
-	versionFile = VERSION,lua/pane_picker/VERSION
+	versionFile = VERSION
 	changelog = false
 	release = draft
 	commitPrefix = chore:

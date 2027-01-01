@@ -64,9 +64,8 @@ drafts a GitHub Release with generated release notes. The workflow then runs
 publishes the release. Edit the published notes on the release page.
 
 The script builds every `cmd/<name>/main.go` for macOS and Linux on `amd64`
-and `arm64`. A plugin with a binary keeps its version in `lua/<name>/VERSION`,
-listed in `versionFile` in `.tagpr`. To try a binary from your local clone,
-build it into `bin/`, which git ignores:
+and `arm64`. To try a binary from your local clone, build it into `bin/`,
+which git ignores:
 
 ```sh
 go build -o bin/<name> ./cmd/<name>
