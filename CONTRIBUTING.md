@@ -62,7 +62,7 @@ Some migrated ADRs share a timestamp and retain a two-digit prefix before the ti
 
 The repository uses one semantic version tag for all plugins. Tagpr opens or
 updates a pull request that updates `VERSION` when a push to `main` includes
-any file outside the exclusions in [the release workflow](.github/workflows/tagpr.yml).
+any file outside the exclusions in [the release workflow](.github/workflows/release.yml).
 The exclusions cover documentation, agent files, tests, and development tooling.
 The workflow builds every command under `cmd/` before it runs tagpr. If a
 build fails, tagpr does not run, so no tag or release is created. Fix the
