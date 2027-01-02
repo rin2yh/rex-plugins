@@ -48,24 +48,6 @@ The list loads when the picker opens. Press `r` to reload it.
 
 The footer shows `enter`, `l` / `h`, `/`, `q`, and `?`. Press `?` to open a drawer at the bottom of the picker that lists the other keys, and press it again to close it. If the footer is wider than the picker, it shows only `Help: ?`, and the drawer also lists the keys it hid. If no key is bound to `help`, the footer lists every key instead. The picker ignores `--border`, `--margin` and `--padding` from `FZF_DEFAULT_OPTS`, so the footer width matches the pane.
 
-## Go picker
-
-On a Rex that runs block plugins (1.1 previews), the picker can run as a Go program in its own block, with no fzf. Set `bin` on the spec, and [rex_bin_pack](../rex_bin_pack) installs the binary:
-
-```lua
-require("rex_pack").setup({
-  { "rin2yh/rex-plugins", main = "pane_picker", bin = "pane_picker", opts = { open_key = "cmd+p" } },
-})
-```
-
-`open_key`, `bounds`, and `keys` work as above. On a Rex without block plugins, or when the binary cannot be installed, the fzf picker opens instead.
-
-What differs from the fzf picker:
-
-- The filter takes words. A pane stays when its session, tab, title, state, and detail together hold every word, ignoring case.
-- The Rex server starts the program, so `rex` must be on the server's `PATH`. If it is not, the picker's footer says so.
-- After a change to `keys`, restart the Rex server. The program reads them when it starts.
-
 ## How it works
 
 ```mermaid

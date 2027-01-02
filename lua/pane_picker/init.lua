@@ -1,5 +1,4 @@
 local LABEL = "Panes"
-local PLUGIN_FLAVOR = "com.github.rin2yh.pane-picker.panes"
 local picker_blocks = {}
 
 local SCRIPT = debug.getinfo(1, "S").source:match("^@?(.*/)") .. "pane_picker.sh"
@@ -378,23 +377,22 @@ rex.action({
       return
     end
     local command, env = picker_command()
-    local block
-    if config.plugin then
-      block = { flavor = PLUGIN_FLAVOR, label = LABEL, options = { client_id = ctx.client_id } }
-    else
-      env.REX_PANE_CLIENT = ctx.client_id
-      block = {
-        flavor = "com.superlogical.terminal.shell",
-        label = LABEL,
-        options = { command = command, env = env },
-      }
-    end
+    env.REX_PANE_CLIENT = ctx.client_id
     local picker, err = rex.session.new_layer({
       session_id = ctx.session_id,
       window_id = here,
       bounds = config.bounds,
       focus = true,
-      layout = { block = block },
+      layout = {
+        block = {
+          flavor = "com.superlogical.terminal.shell",
+          label = LABEL,
+          options = {
+            command = command,
+            env = env,
+          },
+        },
+      },
     })
     if not picker then
       error(err)
@@ -418,10 +416,6 @@ function M.setup(opts)
       end
     end
     config.keys[key] = action
-  end
-  if opts.bin and rex.plugin then
-    rex.plugin({ name = "pane_picker", command = { opts.bin }, settings = { keys = config.keys } })
-    config.plugin = true
   end
   if opts.open_key then
     rex.bind(opts.open_key, "pane_picker")

@@ -69,5 +69,3 @@ bash "$REX_PANE_PICKER_DIR/test/old_fzf.sh"
 bash "$REX_PANE_PICKER_DIR/test/keys.sh"
 
 bash "$REX_PANE_PICKER_DIR/test/jump.sh"
-
-rex do "$REX_PANE_PICKER_DIR/test/plugin_test.lua" dir="$REX_PANE_PICKER_DIR"
