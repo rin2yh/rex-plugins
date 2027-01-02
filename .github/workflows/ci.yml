@@ -27,7 +27,7 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: mise exec -- cog check --ignore-merge-commits --ignore-fixup-commits "$BASE_SHA..$HEAD_SHA"
 
-  actions-lock:
+  verify-action-pins:
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     env:
@@ -38,7 +38,7 @@ jobs:
           persist-credentials: false
       - name: Install gh actions-lock
         run: gh extension install github/gh-actions-lock --pin v0.5.1
-      - name: Verify actions.lock
+      - name: Check that every action in the workflows is pinned in actions.lock
         run: gh actions-lock --verify
       - name: Print the changes gh actions-lock would make
         if: failure()

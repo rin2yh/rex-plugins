@@ -24,9 +24,9 @@ The pre-commit hook runs:
 
 Run it by hand with `.githooks/pre-commit`. The `commit-msg` hook runs Cocogitto.
 
-For pull requests, GitHub Actions runs three jobs. The `lint` job checks source files and PR commit messages on Ubuntu 26.04. The `test` job runs the plugin tests with Rex on Ubuntu 26.04. The `actions-lock` job checks `.github/workflows/actions.lock` with `gh actions-lock --verify`.
+For pull requests, GitHub Actions runs three jobs. The `lint` job checks source files and PR commit messages on Ubuntu 26.04. The `test` job runs the plugin tests with Rex on Ubuntu 26.04. The `verify-action-pins` job checks that every action the workflows use is pinned in `.github/workflows/actions.lock`, with `gh actions-lock --verify`.
 
-After adding or changing a `uses:` in a workflow, run `gh actions-lock` and commit the lockfile. Where the tool cannot run, such as a session without GitHub's GraphQL API, push the workflow change and copy the diff that the failed `actions-lock` job prints.
+After adding or changing a `uses:` in a workflow, run `gh actions-lock` and commit the lockfile. Where the tool cannot run, such as a session without GitHub's GraphQL API, push the workflow change and copy the diff that the failed `verify-action-pins` job prints.
 
 The same tests run on macOS 15 after each push to `main`. They stay out of pull requests because macOS runners are often unavailable, which blocked merges. Check that run for problems that only appear on macOS, such as syntax that its Bash 3.2 does not support.
 
