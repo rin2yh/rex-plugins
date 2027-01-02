@@ -88,7 +88,39 @@ shown() {
   render | fzf --filter="${FZF_QUERY:-}" --ansi --no-sort --delimiter='\t' --with-nth=7 --accept-nth="$1"
 }
 
+drop_pane() {
+  local list="$REX_PANE_PICKER_STATE/list"
+  awk -F '\t' -v OFS='\t' -v id="$1" '
+    $1 == "pane" && $3 == id { next }
+    NR == FNR {
+      if ($1 == "pane") {
+        if (!($2 in first_window)) first_window[$2] = $4
+        if (!($4 in first_pane)) first_pane[$4] = $3
+      }
+      next
+    }
+    $1 == "session" && !($2 in first_window) { next }
+    $1 == "tab" && !($4 in first_pane) { next }
+    $1 != "pane" && $3 == id {
+      if (!($4 in first_pane)) $4 = first_window[$2]
+      $3 = first_pane[$4]
+    }
+    { print }
+  ' "$list" "$list" >"$list.tmp" && mv "$list.tmp" "$list"
+}
+
 case "${1:-}" in
+  close)
+    if [ "$2" != pane ]; then
+      printf ignore
+      exit
+    fi
+    printf '%s' "${PANE_PICKER_REFRESH_ACTION:-ignore}"
+    if rex block close -s "$3" "$4" >/dev/null 2>&1 && drop_pane "$4"; then
+      printf '+%s' "$RELOAD"
+    fi
+    exit
+    ;;
   toggle)
     case "$2" in
       session|tab)
@@ -172,7 +204,9 @@ snapshot=$(mktemp "$REX_PANE_PICKER_STATE/list.XXXXXX") || {
 rex do "$REX_PANE_PICKER_DIR/list.lua" >"$snapshot" &
 worker=$!
 trap 'kill "$worker" 2>/dev/null; rm -f "$snapshot"; exit 143' TERM INT HUP
-sleep "${REX_PANE_PICKER_REFRESH_DELAY:-0.2}"
+if [ "${1:-}" = bg ]; then
+  sleep "${REX_PANE_PICKER_REFRESH_DELAY:-0.2}"
+fi
 wait "$worker"
 worker_status=$?
 trap - TERM INT HUP
