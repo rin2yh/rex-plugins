@@ -1,25 +1,25 @@
 local actions = {}
 local declared
 local layer
-rex.action = function(spec)
+rawset(rex, "action", function(spec)
   actions[spec.name] = spec
-end
-rex.call = function(_, _)
+end)
+rawset(rex, "call", function(_, _)
   return { sessions = {} }
-end
-rex.session = {
+end)
+rawset(rex, "session", {
   new_layer = function(spec)
     layer = spec.layout.block
     return { block_ids = { "picker" } }
   end,
-}
+})
 
 local function open(opts, with_plugins)
   declared = nil
   layer = nil
-  rex.plugin = with_plugins and function(spec)
+  rawset(rex, "plugin", with_plugins and function(spec)
     declared = spec
-  end or nil
+  end or nil)
   local plugin = dofile(rex.args.dir .. "/init.lua")
   plugin.setup(opts)
   actions.pane_picker.run({ block_id = "block", session_id = "session", client_id = "client" })
@@ -58,9 +58,9 @@ end
 
 do
   declared = nil
-  rex.plugin = function(spec)
+  rawset(rex, "plugin", function(spec)
     declared = spec
-  end
+  end)
   local plugin = dofile(rex.args.dir .. "/init.lua")
   plugin.setup({ bin = "/opt/pane_picker", keys = { g = "down" } })
   local ok = pcall(actions.pane_picker.run, { block_id = "block", session_id = "session", client_id = "client" })
