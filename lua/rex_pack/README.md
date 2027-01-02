@@ -23,9 +23,10 @@ Spec keys:
 - `rev`: a tag or commit SHA. This repository uses `vX.Y.Z` tags.
 - `dir`: a local directory to load instead of a clone. If it does not exist, `[1]` is cloned.
 - `name`: the clone's directory name. Defaults to the repository name.
-- `subdir`: check out only this directory, such as `lua/pane_picker`.
+- `subdir`: check out only this directory, such as `lua/pane_picker`, and the root `VERSION` file.
 - `main`: the module to load. Its `setup` is called with `opts`, if it has one.
 - `opts`: passed to `setup`.
+- `bin`: the name of a binary for [rex_bin_pack](../rex_bin_pack) to install. Its path is passed to `setup` as `opts.bin`, or `nil` when it cannot be installed.
 
 Specs with the same `name` share one clone. If their `rev`s differ, the first one wins.
 
