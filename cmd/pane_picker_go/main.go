@@ -41,7 +41,7 @@ func main() {
 			UI:          []string{"terminal"},
 		}},
 		Open: func(block blockplugin.Block) (blockplugin.UI, error) {
-			return newPicker(rex, block.ClientID), nil
+			return newPicker(rex, block), nil
 		},
 	}}}
 	if err := plugin.Serve(in, out); err != nil {

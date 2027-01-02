@@ -47,24 +47,28 @@ type Block struct {
 	SessionID string
 	Flavor    string
 	ClientID  string
+	Options   json.RawMessage
+	Settings  json.RawMessage
 }
 
 type UI func(*Terminal) error
 
 type message struct {
-	Type           string `json:"type"`
-	ID             int    `json:"id"`
-	APIRevision    int    `json:"api_revision"`
-	APIMinRevision int    `json:"api_min_revision"`
-	DataEndpoint   string `json:"data_endpoint"`
-	SessionID      string `json:"session_id"`
-	BlockID        string `json:"block_id"`
-	Creator        string `json:"creator"`
-	Flavor         string `json:"flavor"`
-	Seq            int    `json:"seq"`
-	StreamID       int    `json:"stream_id"`
-	Token          string `json:"token"`
-	Size           Size   `json:"size"`
+	Type           string          `json:"type"`
+	ID             int             `json:"id"`
+	APIRevision    int             `json:"api_revision"`
+	APIMinRevision int             `json:"api_min_revision"`
+	DataEndpoint   string          `json:"data_endpoint"`
+	SessionID      string          `json:"session_id"`
+	BlockID        string          `json:"block_id"`
+	Creator        string          `json:"creator"`
+	Flavor         string          `json:"flavor"`
+	Seq            int             `json:"seq"`
+	StreamID       int             `json:"stream_id"`
+	Token          string          `json:"token"`
+	Size           Size            `json:"size"`
+	Options        json.RawMessage `json:"options"`
+	Settings       json.RawMessage `json:"settings"`
 	Caller         struct {
 		ClientID string `json:"client_id"`
 	} `json:"caller"`
@@ -132,6 +136,7 @@ type session struct {
 	mu       sync.Mutex
 	enc      *json.Encoder
 	endpoint string
+	settings json.RawMessage
 	blocks   map[string]UI
 	streams  map[stream]net.Conn
 	running  sync.WaitGroup
@@ -179,12 +184,18 @@ func (s *session) handle(m message) (bool, error) {
 			return true, fmt.Errorf("%w: %s", ErrRefused, reason)
 		}
 		s.endpoint = m.DataEndpoint
+		s.settings = m.Settings
 		return false, s.send(welcome{Type: "welcome", APIRevision: min(m.APIRevision, Revision), Version: s.plugin.Version, Creators: s.creators()})
 	case "block.create", "block.restore":
 		return false, s.create(m)
 	case "block.close":
 		s.mu.Lock()
 		delete(s.blocks, m.BlockID)
+		for key, conn := range s.streams {
+			if key.block == m.BlockID {
+				conn.Close()
+			}
+		}
 		s.mu.Unlock()
 		return false, s.send(reply{Type: "reply", ID: m.ID})
 	case "block.event":
@@ -223,7 +234,7 @@ func (s *session) create(m message) error {
 		if c.Name != m.Creator {
 			continue
 		}
-		ui, err := c.Open(Block{ID: m.BlockID, SessionID: m.SessionID, Flavor: m.Flavor, ClientID: m.Caller.ClientID})
+		ui, err := c.Open(Block{ID: m.BlockID, SessionID: m.SessionID, Flavor: m.Flavor, ClientID: m.Caller.ClientID, Options: m.Options, Settings: s.settings})
 		if err != nil {
 			return s.fail(m.ID, "internal", err.Error())
 		}

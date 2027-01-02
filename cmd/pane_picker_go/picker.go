@@ -1,44 +1,117 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 	"unicode/utf8"
 
 	"github.com/rin2yh/rex-plugins/internal/blockplugin"
 )
 
-const footer = "enter jump · l/h session · / filter · q quit · ? help"
-
-var helpLines = []string{
-	"j/k move · gg/G top/bottom · space fold",
-	"R/M unfold/fold all · r refresh",
+var defaultKeys = map[string]string{
+	"j":     "down",
+	"k":     "up",
+	"gg":    "first",
+	"G":     "last",
+	"l":     "next_session",
+	"h":     "prev_session",
+	"space": "toggle",
+	"R":     "open_all",
+	"M":     "close_all",
+	"enter": "select",
+	"/":     "filter",
+	"q":     "quit",
+	"r":     "refresh",
+	"?":     "help",
 }
 
-var defaultKeys = map[string]string{
-	"j":      "down",
-	"k":      "up",
+var builtinKeys = map[string]string{
 	"down":   "down",
 	"up":     "up",
-	"gg":     "first",
-	"G":      "last",
-	"l":      "next_session",
-	"h":      "prev_session",
-	"space":  "toggle",
-	"R":      "open_all",
-	"M":      "close_all",
-	"enter":  "select",
-	"/":      "filter",
-	"q":      "quit",
 	"ctrl-c": "quit",
-	"r":      "refresh",
-	"?":      "help",
+}
+
+type hint struct {
+	label   string
+	actions []string
+}
+
+var mainHints = []hint{
+	{"Select", []string{"select"}},
+	{"Session", []string{"next_session", "prev_session"}},
+	{"Filter", []string{"filter"}},
+	{"Quit", []string{"quit"}},
+}
+
+var helpHint = hint{"Help", []string{"help"}}
+
+var drawerHints = [][]hint{
+	{{"Move", []string{"down", "up"}}, {"Top/Bottom", []string{"first", "last"}}, {"Toggle", []string{"toggle"}}},
+	{{"Open/Close all", []string{"open_all", "close_all"}}, {"Refresh", []string{"refresh"}}},
+}
+
+type keymap map[string]string
+
+func parseKeymap(settings json.RawMessage) keymap {
+	var parsed struct {
+		Keys map[string]any `json:"keys"`
+	}
+	if json.Unmarshal(settings, &parsed) != nil || parsed.Keys == nil {
+		return defaultKeys
+	}
+	keys := keymap{}
+	for key, action := range parsed.Keys {
+		if name, ok := action.(string); ok {
+			keys[key] = name
+		}
+	}
+	return keys
+}
+
+func (k keymap) action(key string) string {
+	if action, ok := k[key]; ok {
+		return action
+	}
+	return builtinKeys[key]
+}
+
+func (k keymap) line(hints []hint) string {
+	var parts []string
+	for _, h := range hints {
+		var bound []string
+		for _, action := range h.actions {
+			var keys []string
+			for key, name := range k {
+				if name == action {
+					keys = append(keys, key)
+				}
+			}
+			slices.Sort(keys)
+			bound = append(bound, keys...)
+		}
+		if len(bound) > 0 {
+			parts = append(parts, h.label+": "+strings.Join(bound, "/"))
+		}
+	}
+	return strings.Join(parts, " | ")
+}
+
+func (k keymap) drawer() []string {
+	var lines []string
+	for _, hints := range drawerHints {
+		if line := k.line(hints); line != "" {
+			lines = append(lines, line)
+		}
+	}
+	return lines
 }
 
 type picker struct {
 	rex       Rex
 	clientID  string
-	keymap    map[string]string
+	keymap    keymap
 	sessions  []Session
 	collapsed map[string]bool
 	filter    string
@@ -59,9 +132,20 @@ type result struct {
 	err      error
 }
 
-func newPicker(rex Rex, clientID string) blockplugin.UI {
+func client(block blockplugin.Block) string {
+	var options struct {
+		ClientID string `json:"client_id"`
+	}
+	if json.Unmarshal(block.Options, &options) == nil && options.ClientID != "" {
+		return options.ClientID
+	}
+	return block.ClientID
+}
+
+func newPicker(rex Rex, block blockplugin.Block) blockplugin.UI {
+	clientID, keys := client(block), parseKeymap(block.Settings)
 	return func(t *blockplugin.Terminal) error {
-		p := &picker{rex: rex, clientID: clientID, keymap: defaultKeys, collapsed: map[string]bool{}, size: t.Size, loaded: make(chan result, 1)}
+		p := &picker{rex: rex, clientID: clientID, keymap: keys, collapsed: map[string]bool{}, size: t.Size, loaded: make(chan result, 1)}
 		return p.run(t)
 	}
 }
@@ -131,47 +215,43 @@ func (p *picker) rebuild(identity string) {
 	p.cursor = min(p.cursor, max(len(p.rows)-1, 0))
 }
 
+var escapes = map[byte]string{'A': "up", 'B': "down", 'C': "right", 'D': "left", 'H': "home", 'F': "end"}
+
 func keys(input []byte) []string {
 	var list []string
 	for len(input) > 0 {
-		switch b := input[0]; {
+		b, size := input[0], 1
+		switch {
 		case b == 0x1b && len(input) > 2 && (input[1] == '[' || input[1] == 'O'):
-			end := 2
-			for end < len(input) && (input[end] < 0x40 || input[end] > 0x7e) {
-				end++
+			size = 2
+			for size < len(input) && (input[size] < 0x40 || input[size] > 0x7e) {
+				size++
 			}
-			if end < len(input) {
-				switch input[end] {
-				case 'A':
-					list = append(list, "up")
-				case 'B':
-					list = append(list, "down")
+			if size < len(input) {
+				if name, ok := escapes[input[size]]; ok && size == 2 {
+					list = append(list, name)
 				}
-				end++
+				size++
 			}
-			input = input[end:]
 		case b == 0x1b:
 			list = append(list, "esc")
-			input = input[1:]
-		case b == '\r' || b == '\n':
+		case b == '\r':
 			list = append(list, "enter")
-			input = input[1:]
+		case b == '\t':
+			list = append(list, "tab")
 		case b == 0x7f || b == 0x08:
 			list = append(list, "backspace")
-			input = input[1:]
-		case b == 0x03:
-			list = append(list, "ctrl-c")
-			input = input[1:]
 		case b == ' ':
 			list = append(list, "space")
-			input = input[1:]
+		case b >= 0x01 && b <= 0x1a:
+			list = append(list, "ctrl-"+string(rune('a'+b-1)))
 		case b < 0x20:
-			input = input[1:]
 		default:
-			r, size := utf8.DecodeRune(input)
+			var r rune
+			r, size = utf8.DecodeRune(input)
 			list = append(list, string(r))
-			input = input[size:]
 		}
+		input = input[size:]
 	}
 	return list
 }
@@ -185,16 +265,13 @@ func (p *picker) press(key string) bool {
 	}
 	pending := p.pending
 	p.pending = ""
-	if action, ok := p.keymap[key+key]; ok {
+	if action, ok := p.keymap[key+key]; ok && utf8.RuneCountInString(key) == 1 {
 		if pending == key {
 			return p.act(action)
 		}
 		p.pending = key
-		if _, single := p.keymap[key]; !single {
-			return false
-		}
 	}
-	return p.act(p.keymap[key])
+	return p.act(p.keymap.action(key))
 }
 
 func (p *picker) typeFilter(key string) bool {
@@ -204,10 +281,8 @@ func (p *picker) typeFilter(key string) bool {
 		p.filter = ""
 	case "enter":
 		return p.act("select")
-	case "up", "down":
-		return p.act(key)
-	case "ctrl-c":
-		return true
+	case "up", "down", "ctrl-c":
+		return p.act(builtinKeys[key])
 	case "backspace":
 		if p.filter != "" {
 			_, size := utf8.DecodeLastRuneInString(p.filter)
@@ -216,6 +291,9 @@ func (p *picker) typeFilter(key string) bool {
 	case "space":
 		p.filter += " "
 	default:
+		if utf8.RuneCountInString(key) != 1 {
+			return p.act(p.keymap[key])
+		}
 		p.filter += key
 	}
 	p.rebuild(p.identity())
@@ -291,23 +369,39 @@ func (p *picker) act(action string) bool {
 }
 
 func (p *picker) status() []string {
-	var lines []string
-	if p.help && !p.filtering {
-		lines = append(lines, helpLines...)
-	}
 	switch {
 	case p.notice != "":
-		lines = append(lines, p.notice)
+		return []string{p.notice}
 	case p.filtering:
-		lines = append(lines, "/ "+p.filter+"▏")
-	default:
-		lines = append(lines, footer)
+		return []string{"/ " + p.filter + "▏"}
 	}
-	return lines
+	drawer := p.keymap.drawer()
+	main := p.keymap.line(mainHints)
+	help := p.keymap.line([]hint{helpHint})
+	if help == "" {
+		return append([]string{main}, drawer...)
+	}
+	footer := main
+	if len(drawer) > 0 {
+		footer = p.keymap.line(append(slices.Clone(mainHints), helpHint))
+	}
+	if textWidth(footer) > p.size.Columns {
+		footer = help
+		if main != "" {
+			drawer = append([]string{main}, drawer...)
+		}
+	}
+	if p.help {
+		return append(wrap(drawer, p.size.Columns), footer)
+	}
+	return []string{footer}
 }
 
 func (p *picker) frame() string {
 	status := p.status()
+	if keep := max(p.size.Rows-1, 1); len(status) > keep {
+		status = status[len(status)-keep:]
+	}
 	columns, height := max(p.size.Columns, 1), max(p.size.Rows-len(status), 1)
 	if p.cursor < p.top {
 		p.top = p.cursor
@@ -330,7 +424,7 @@ func (p *picker) frame() string {
 		if i > 0 {
 			b.WriteString("\r\n")
 		}
-		b.WriteString("\x1b[2m" + fit(line, columns) + "\x1b[0m\x1b[K")
+		b.WriteString("\x1b[2m" + fit(printable(line), columns) + "\x1b[0m\x1b[K")
 	}
 	return b.String()
 }

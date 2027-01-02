@@ -43,12 +43,20 @@ For the block, from stage 2:
 
 For the keys, from stage 3:
 
-- The default keys, the rows, and their colors are those of the fzf picker, so moving to the Go picker changes no habit.
+- The default keys, the rows, and their colors are those of the fzf picker, so a user of either picker finds the other familiar.
 - A key made of one character typed twice, such as `gg`, runs on the second press. Any other key in between starts over.
 - The filter takes words and keeps the panes whose session, tab, title, state, and detail together hold every word, ignoring case. fzf matched fuzzily. Folds are open while a filter is set, so a match is never hidden.
 - `enter` calls `session.focus_block`, then `session.select` on the client that made the block, which `block.create` names. A block that Rex restored has no client, so only the focus moves.
 - An error from Rex shows in the footer until the next key, and the picker stays open.
-- The keys are fixed until stage 4, which passes `opts.keys` through the plugin's settings.
+
+For the setup, from stage 4:
+
+- `setup` calls `rex.plugin` with the binary in `opts.bin` and defines the `pane_picker_go` action, which opens a layer with the plugin's flavor. Running the action again closes the picker: it closes every block of the plugin's creator that `session.view` lists, so the Lua side keeps no list of its blocks.
+- `setup` raises an error without `opts.bin` or without `rex.plugin`. rex_pack logs it and loads the other plugins. Nothing falls back to fzf, so a Go picker that cannot start is seen.
+- The default keys live in `init.lua`, which merges `opts.keys` into them and rejects an unknown action. The merged table goes to the plugin as its settings. Rex sends settings in `hello`, so a change takes effect when the plugin starts again. Arrows and `ctrl-c` always work.
+- The action passes `ctx.client_id` in the block's options, and the plugin prefers it to the caller in `block.create`. The caller is whoever made the block, which for a key press in the app was not observed.
+- The footer and the help drawer are built from the keys, in the fzf picker's wording. A footer wider than the block shrinks to the help key, and the drawer takes the hints it hid.
+- Rex starts the plugin without `REX_BIN_DIR` and with the server's `PATH`, so the plugin finds `rex` there. A server whose `PATH` lacks `rex` shows the error in the footer.
 
 ## Alternatives
 

@@ -18,6 +18,7 @@ body:
       options:
         - codex_autoresume
         - pane_picker
+        - pane_picker_go
         - rex_pack
     validations:
       required: true

@@ -123,7 +123,8 @@ func render(r row, columns int, selected bool) string {
 	}
 	width := 0
 	for _, s := range r.spans {
-		text := fit(s.text, columns-width)
+		whole := printable(s.text)
+		text := fit(whole, columns-width)
 		if text == "" {
 			break
 		}
@@ -133,7 +134,7 @@ func render(r row, columns int, selected bool) string {
 		} else {
 			b.WriteString(text)
 		}
-		if text != s.text {
+		if text != whole {
 			break
 		}
 	}
@@ -141,6 +142,38 @@ func render(r row, columns int, selected bool) string {
 		b.WriteString("\x1b[0m")
 	}
 	return b.String()
+}
+
+func printable(text string) string {
+	return strings.Map(func(r rune) rune {
+		if r < 0x20 || r >= 0x7f && r < 0xa0 {
+			return ' '
+		}
+		return r
+	}, text)
+}
+
+func wrap(lines []string, columns int) []string {
+	var out []string
+	for _, line := range lines {
+		if textWidth(line) <= columns {
+			out = append(out, line)
+			continue
+		}
+		current := ""
+		for _, hint := range strings.Split(line, " | ") {
+			if current != "" && textWidth(current+" | "+hint) <= columns {
+				current += " | " + hint
+				continue
+			}
+			if current != "" {
+				out = append(out, current)
+			}
+			current = hint
+		}
+		out = append(out, current)
+	}
+	return out
 }
 
 func textWidth(text string) int {

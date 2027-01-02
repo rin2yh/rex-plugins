@@ -175,8 +175,8 @@ func TestRenderCutsAtTheColumnAndCountsWideCharactersAsTwo(t *testing.T) {
 }
 
 func TestKeysReadsArrowsControlKeysAndText(t *testing.T) {
-	got := keys([]byte("j\x1b[A\x1b[B\x1bOA\r \x7f\x03日\x1b[1;5C\x1b"))
-	want := []string{"j", "up", "down", "up", "enter", "space", "backspace", "ctrl-c", "日", "esc"}
+	got := keys([]byte("j\x1b[A\x1b[B\x1bOA\r \x7f\x03\x0e\t日\x1b[1;5C\x1b[D\x1b"))
+	want := []string{"j", "up", "down", "up", "enter", "space", "backspace", "ctrl-c", "ctrl-n", "tab", "日", "left", "esc"}
 	if !slices.Equal(got, want) {
 		t.Errorf("keys are %q, want %q", got, want)
 	}
@@ -198,7 +198,7 @@ func (f *fakeRex) Jump(target Target, clientID string) error {
 
 func open(rex Rex) *picker {
 	p := &picker{rex: rex, clientID: "client:1", keymap: defaultKeys, collapsed: map[string]bool{}, sessions: sample,
-		size: blockplugin.Size{Columns: 40, Rows: 12}, loaded: make(chan result, 1), fetching: true}
+		size: blockplugin.Size{Columns: 80, Rows: 12}, loaded: make(chan result, 1), fetching: true}
 	p.rebuild("")
 	p.fetching = false
 	return p
@@ -311,7 +311,7 @@ func TestFrameScrollsToTheCursorAndShowsFooterAndHelp(t *testing.T) {
 	p.size.Rows = 4
 	p.typeKeys(t, "G")
 	frame := p.frame()
-	for _, want := range []string{"1. logs", "\x1b[7m      ★ tail done\x1b[0m", "enter jump"} {
+	for _, want := range []string{"1. logs", "\x1b[7m      ★ tail done\x1b[0m", "Select: enter | Session: l/h | Filter: / | Quit: q | Help: ?"} {
 		if !strings.Contains(frame, want) {
 			t.Errorf("the frame lacks %q: %q", want, frame)
 		}
@@ -320,7 +320,114 @@ func TestFrameScrollsToTheCursorAndShowsFooterAndHelp(t *testing.T) {
 		t.Errorf("the frame shows rows above the window: %q", frame)
 	}
 	p.typeKeys(t, "?")
-	if !strings.Contains(p.frame(), "gg/G top/bottom") {
-		t.Errorf("the help drawer is missing: %q", p.frame())
+	for _, want := range []string{"Move: j/k | Top/Bottom: gg/G | Toggle: space", "Open/Close all: R/M | Refresh: r"} {
+		if !strings.Contains(p.frame(), want) {
+			t.Errorf("the help drawer lacks %q: %q", want, p.frame())
+		}
+	}
+	p.typeKeys(t, "?")
+	p.size.Columns = 30
+	if got := p.status(); !slices.Equal(got, []string{"Help: ?"}) {
+		t.Errorf("a narrow footer is %q, want the help key only", got)
+	}
+	p.typeKeys(t, "?")
+	want := []string{
+		"Select: enter | Session: l/h",
+		"Filter: / | Quit: q",
+		"Move: j/k | Top/Bottom: gg/G",
+		"Toggle: space",
+		"Open/Close all: R/M",
+		"Refresh: r",
+		"Help: ?",
+	}
+	if got := p.status(); !slices.Equal(got, want) {
+		t.Errorf("a narrow help drawer is %q, want %q", got, want)
+	}
+}
+
+func TestFrameKeepsControlCharactersOffTheTerminal(t *testing.T) {
+	p := open(&fakeRex{})
+	p.sessions = []Session{{ID: "s1", Label: "work", Tabs: []Tab{
+		{ID: "w1", Label: "editor", Panes: []Pane{{ID: "b1", Title: "vim", State: "working", Detail: "line one\nline\x1b[2Jtwo"}}},
+	}}}
+	p.rebuild("")
+	p.notice = "Error: no server\nUsage: rex"
+	frame := p.frame()
+	for _, want := range []string{"line one line [2Jtwo", "Error: no server Usage: rex"} {
+		if !strings.Contains(frame, want) {
+			t.Errorf("the frame lacks %q: %q", want, frame)
+		}
+	}
+}
+
+func TestSessionsSkipsASessionItCannotView(t *testing.T) {
+	var calls []string
+	run := fakeRun(&calls)
+	source := rexSource{exclude: creatorName, run: func(args ...string) ([]byte, error) {
+		if args[2] == "session.list" {
+			return []byte(`{"sessions":[{"session_id":"session:0","label":"gone"},{"session_id":"session:1","label":"work"}]}`), nil
+		}
+		if args[2] == "session.view" && strings.Contains(args[3], "session:0") {
+			return nil, errors.New("no such session")
+		}
+		return run(args...)
+	}}
+	sessions, err := source.Sessions()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(sessions) != 1 || sessions[0].ID != "session:1" {
+		t.Errorf("sessions are %+v, want session:1 only", sessions)
+	}
+}
+
+func TestSettingsReplaceTheKeys(t *testing.T) {
+	settings := `{"keys":{"ctrl-n":"down","ctrl-p":"up","esc":"quit","dd":"last","enter":"select","j":false}}`
+	p := open(&fakeRex{})
+	p.keymap = parseKeymap(json.RawMessage(settings))
+	steps := []struct {
+		input string
+		want  string
+	}{
+		{"\x0e\x0e", "      • vim ~/src"},
+		{"\x10", "  ▾ 1. editor"},
+		{"jG", "  ▾ 1. editor"},
+		{"d", "  ▾ 1. editor"},
+		{"d", "      ★ tail done"},
+		{"\x1b[A", "  ▾ 1. logs"},
+	}
+	for _, step := range steps {
+		if p.typeKeys(t, step.input) {
+			t.Fatalf("%q closed the picker", step.input)
+		}
+		if got := p.current(); got != step.want {
+			t.Fatalf("after %q the cursor is on %q, want %q", step.input, got, step.want)
+		}
+	}
+	want := []string{"Select: enter | Quit: esc", "Move: ctrl-n/ctrl-p | Top/Bottom: dd"}
+	if got := p.status(); !slices.Equal(got, want) {
+		t.Errorf("the footer is %q, want %q", got, want)
+	}
+	if !p.typeKeys(t, "\x1b") {
+		t.Error("esc did not quit")
+	}
+}
+
+func TestClientPrefersTheOneInTheOptions(t *testing.T) {
+	block := blockplugin.Block{ClientID: "client:1"}
+	if got := client(block); got != "client:1" {
+		t.Errorf("without options the client is %q, want the caller", got)
+	}
+	block.Options = json.RawMessage(`{"client_id":"client:9"}`)
+	if got := client(block); got != "client:9" {
+		t.Errorf("with options the client is %q, want client:9", got)
+	}
+}
+
+func TestParseKeymapFallsBackToTheDefaults(t *testing.T) {
+	for _, settings := range []string{"", "null", "{}", `{"keys":null}`} {
+		if got := parseKeymap(json.RawMessage(settings)); len(got) != len(defaultKeys) {
+			t.Errorf("settings %q give %d keys, want the defaults", settings, len(got))
+		}
 	}
 }
