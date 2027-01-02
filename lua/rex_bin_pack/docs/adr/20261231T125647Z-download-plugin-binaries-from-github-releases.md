@@ -21,7 +21,7 @@ Release:
 - The matrix targets are `darwin` and `linux` on `amd64` and `arm64`. The plugin runs on the Rex server's machine, and Rex supports macOS and Linux.
 - The repository keeps one tag, as in [Version the repository with one tag](../../../rex_pack/docs/adr/20261214T091524Z-03-version-the-repository-with-one-tag.md).
 - The workflow uses the Go on the runner. The `toolchain` line in `go.mod` selects the version, so no setup action is needed.
-- CI runs `gh actions-lock --verify` on pull requests, so a workflow cannot use an action that `actions.lock` does not pin. When the check fails, the job prints the changes the tool would make. The job holds a read-only token, and a person reviews those changes before committing them.
+- A workflow runs `gh actions-lock --verify` on pull requests that change a file under `.github/workflows/`, to show an action that `actions.lock` does not pin. Only those pull requests can change the result, and the check is not required for merging. When the check fails, the job prints the changes the tool would make. The job holds a read-only token, and a person reviews those changes before committing them.
 
 Install and load:
 
