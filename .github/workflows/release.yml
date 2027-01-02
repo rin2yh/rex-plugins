@@ -1,4 +1,4 @@
-name: tagpr
+name: Release
 
 on:
   push:
@@ -33,7 +33,7 @@ permissions:
   issues: read
 
 concurrency:
-  group: tagpr
+  group: release
 
 jobs:
   tagpr:

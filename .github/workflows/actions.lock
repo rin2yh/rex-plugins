@@ -9,7 +9,7 @@ workflows:
     '.github/workflows/dependabot-auto-merge.yml': []
     '.github/workflows/macos.yml':
         - 'actions/checkout@v7.0.1'
-    '.github/workflows/tagpr.yml':
+    '.github/workflows/release.yml':
         - 'actions/checkout@v7.0.1'
         - 'songmu/tagpr@v1.22.1'
 dependencies:
