@@ -57,7 +57,8 @@ jobs:
   build:
     needs: tagpr
     if: needs.tagpr.outputs.tag != '' && needs.tagpr.outputs.commands != '[]'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
     permissions:
       contents: read
     strategy:
@@ -84,11 +85,14 @@ jobs:
         with:
           name: ${{ env.ARCHIVE }}
           path: ${{ env.ARCHIVE }}
+          compression-level: 0
+          retention-days: 1
 
   publish:
     needs: [tagpr, build]
     if: ${{ !cancelled() && !failure() && needs.tagpr.outputs.tag != '' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       GH_REPO: ${{ github.repository }}

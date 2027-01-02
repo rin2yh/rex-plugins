@@ -26,7 +26,7 @@ Run it by hand with `.githooks/pre-commit`. The `commit-msg` hook runs Cocogitto
 
 For pull requests, GitHub Actions runs three jobs. The `lint` job checks source files and PR commit messages on Ubuntu 26.04. The `test` job runs the plugin tests with Rex on Ubuntu 26.04. The `verify-action-pins` job checks that every action the workflows use is pinned in `.github/workflows/actions.lock`, with `gh actions-lock --verify`.
 
-After adding or changing a `uses:` in a workflow, run `gh actions-lock` and commit the lockfile. Where the tool cannot run, such as a session without GitHub's GraphQL API, push the workflow change and copy the diff that the failed `verify-action-pins` job prints.
+After adding or changing a `uses:` in a workflow, run `gh actions-lock` and commit the lockfile. Where the tool cannot run, such as a session without GitHub's GraphQL API, push the workflow change and copy the diff that the failed `verify-action-pins` job prints. Copy added entries only. A changed `commit:` on an existing entry means the tag moved, so look into it first.
 
 The same tests run on macOS 15 after each push to `main`. They stay out of pull requests because macOS runners are often unavailable, which blocked merges. Check that run for problems that only appear on macOS, such as syntax that its Bash 3.2 does not support.
 
@@ -64,10 +64,8 @@ any file outside the exclusions in [the tagpr workflow](.github/workflows/tagpr.
 The exclusions cover documentation, agent files, tests, and development tooling.
 After the release pull request merges, tagpr pushes the `vX.Y.Z` tag and
 drafts a GitHub Release with generated release notes. The workflow then
-builds every command under `cmd/` for macOS and Linux on `amd64` and `arm64`,
-one matrix job each, uploads the archives and `checksums.txt`, and publishes
-the release. Edit the
-published notes on the release page.
+builds every command under `cmd/`, uploads the archives and `checksums.txt`,
+and publishes the release. Edit the published notes on the release page.
 
 If the build or the upload fails, the release stays a draft. Re-run the failed
 jobs of that workflow run to build and publish it again.
