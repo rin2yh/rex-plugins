@@ -169,7 +169,7 @@ func (s rexSource) Sessions() ([]Session, error) {
 	for _, item := range list.Sessions {
 		var view sessionView
 		if err := s.call("session.view", map[string]string{"session_id": item.SessionID}, &view); err != nil {
-			return nil, err
+			continue
 		}
 		session := Session{ID: item.SessionID, Label: item.Label}
 		for _, w := range view.Windows {

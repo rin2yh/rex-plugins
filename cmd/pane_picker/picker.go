@@ -381,20 +381,27 @@ func (p *picker) status() []string {
 	if help == "" {
 		return append([]string{main}, drawer...)
 	}
+	footer := main
 	if len(drawer) > 0 {
-		main = p.keymap.line(append(slices.Clone(mainHints), helpHint))
+		footer = p.keymap.line(append(slices.Clone(mainHints), helpHint))
 	}
-	if textWidth(main) > p.size.Columns {
-		main = help
+	if textWidth(footer) > p.size.Columns {
+		footer = help
+		if main != "" {
+			drawer = append([]string{main}, drawer...)
+		}
 	}
 	if p.help {
-		return append(drawer, main)
+		return append(wrap(drawer, p.size.Columns), footer)
 	}
-	return []string{main}
+	return []string{footer}
 }
 
 func (p *picker) frame() string {
 	status := p.status()
+	if keep := max(p.size.Rows-1, 1); len(status) > keep {
+		status = status[len(status)-keep:]
+	}
 	columns, height := max(p.size.Columns, 1), max(p.size.Rows-len(status), 1)
 	if p.cursor < p.top {
 		p.top = p.cursor
@@ -417,7 +424,7 @@ func (p *picker) frame() string {
 		if i > 0 {
 			b.WriteString("\r\n")
 		}
-		b.WriteString("\x1b[2m" + fit(line, columns) + "\x1b[0m\x1b[K")
+		b.WriteString("\x1b[2m" + fit(printable(line), columns) + "\x1b[0m\x1b[K")
 	}
 	return b.String()
 }

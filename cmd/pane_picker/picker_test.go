@@ -330,6 +330,55 @@ func TestFrameScrollsToTheCursorAndShowsFooterAndHelp(t *testing.T) {
 	if got := p.status(); !slices.Equal(got, []string{"Help: ?"}) {
 		t.Errorf("a narrow footer is %q, want the help key only", got)
 	}
+	p.typeKeys(t, "?")
+	want := []string{
+		"Select: enter | Session: l/h",
+		"Filter: / | Quit: q",
+		"Move: j/k | Top/Bottom: gg/G",
+		"Toggle: space",
+		"Open/Close all: R/M",
+		"Refresh: r",
+		"Help: ?",
+	}
+	if got := p.status(); !slices.Equal(got, want) {
+		t.Errorf("a narrow help drawer is %q, want %q", got, want)
+	}
+}
+
+func TestFrameKeepsControlCharactersOffTheTerminal(t *testing.T) {
+	p := open(&fakeRex{})
+	p.sessions = []Session{{ID: "s1", Label: "work", Tabs: []Tab{
+		{ID: "w1", Label: "editor", Panes: []Pane{{ID: "b1", Title: "vim", State: "working", Detail: "line one\nline\x1b[2Jtwo"}}},
+	}}}
+	p.rebuild("")
+	p.notice = "Error: no server\nUsage: rex"
+	frame := p.frame()
+	for _, want := range []string{"line one line [2Jtwo", "Error: no server Usage: rex"} {
+		if !strings.Contains(frame, want) {
+			t.Errorf("the frame lacks %q: %q", want, frame)
+		}
+	}
+}
+
+func TestSessionsSkipsASessionItCannotView(t *testing.T) {
+	var calls []string
+	run := fakeRun(&calls)
+	source := rexSource{exclude: creatorName, run: func(args ...string) ([]byte, error) {
+		if args[2] == "session.list" {
+			return []byte(`{"sessions":[{"session_id":"session:0","label":"gone"},{"session_id":"session:1","label":"work"}]}`), nil
+		}
+		if args[2] == "session.view" && strings.Contains(args[3], "session:0") {
+			return nil, errors.New("no such session")
+		}
+		return run(args...)
+	}}
+	sessions, err := source.Sessions()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(sessions) != 1 || sessions[0].ID != "session:1" {
+		t.Errorf("sessions are %+v, want session:1 only", sessions)
+	}
 }
 
 func TestSettingsReplaceTheKeys(t *testing.T) {

@@ -191,6 +191,11 @@ func (s *session) handle(m message) (bool, error) {
 	case "block.close":
 		s.mu.Lock()
 		delete(s.blocks, m.BlockID)
+		for key, conn := range s.streams {
+			if key.block == m.BlockID {
+				conn.Close()
+			}
+		}
 		s.mu.Unlock()
 		return false, s.send(reply{Type: "reply", ID: m.ID})
 	case "block.event":
