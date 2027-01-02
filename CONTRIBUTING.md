@@ -64,8 +64,9 @@ any file outside the exclusions in [the tagpr workflow](.github/workflows/tagpr.
 The exclusions cover documentation, agent files, tests, and development tooling.
 After the release pull request merges, tagpr pushes the `vX.Y.Z` tag and
 drafts a GitHub Release with generated release notes. The workflow then
-builds every `cmd/<name>/main.go` for macOS and Linux on `amd64` and `arm64`,
-uploads the archives and `checksums.txt`, and publishes the release. Edit the
+builds every command under `cmd/` for macOS and Linux on `amd64` and `arm64`,
+one matrix job each, uploads the archives and `checksums.txt`, and publishes
+the release. Edit the
 published notes on the release page.
 
 If the build or the upload fails, the release stays a draft. Re-run the failed

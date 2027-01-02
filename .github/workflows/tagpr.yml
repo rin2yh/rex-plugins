@@ -40,6 +40,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       tag: ${{ steps.tagpr.outputs.tag }}
+      commands: ${{ steps.commands.outputs.list }}
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -49,43 +50,44 @@ jobs:
         uses: Songmu/tagpr@v1.22.1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - id: commands
+        name: List the commands under cmd/
+        run: echo "list=$(ls cmd 2>/dev/null | jq -Rnc '[inputs]')" >>"$GITHUB_OUTPUT"
 
   build:
     needs: tagpr
-    if: needs.tagpr.outputs.tag != ''
+    if: needs.tagpr.outputs.tag != '' && needs.tagpr.outputs.commands != '[]'
     runs-on: ubuntu-latest
     permissions:
       contents: read
     strategy:
       matrix:
+        command: ${{ fromJSON(needs.tagpr.outputs.commands) }}
         goos: [darwin, linux]
         goarch: [amd64, arm64]
     env:
+      COMMAND: ${{ matrix.command }}
       GOOS: ${{ matrix.goos }}
       GOARCH: ${{ matrix.goarch }}
       CGO_ENABLED: '0'
+      ARCHIVE: ${{ matrix.command }}_${{ matrix.goos }}_${{ matrix.goarch }}.tar.gz
     steps:
       - uses: actions/checkout@v7.0.1
         with:
           ref: ${{ needs.tagpr.outputs.tag }}
           persist-credentials: false
-      - name: Build binaries
-        if: hashFiles('cmd/*/main.go') != ''
-        run: |
-          mkdir dist
-          for main in cmd/*/main.go; do
-            name=$(basename "$(dirname "$main")")
-            go build -trimpath -ldflags='-s -w' -o "build/$name" "./cmd/$name"
-            tar -C build -czf "dist/${name}_${GOOS}_${GOARCH}.tar.gz" "$name"
-          done
+      - name: Build the binary
+        run: go build -trimpath -ldflags='-s -w' -o "$COMMAND" "./cmd/$COMMAND"
+      - name: Pack the binary
+        run: tar -czf "$ARCHIVE" "$COMMAND"
       - uses: actions/upload-artifact@v7.0.2
         with:
-          name: binaries-${{ matrix.goos }}-${{ matrix.goarch }}
-          path: dist/
-          if-no-files-found: ignore
+          name: ${{ env.ARCHIVE }}
+          path: ${{ env.ARCHIVE }}
 
   publish:
     needs: [tagpr, build]
+    if: ${{ !cancelled() && !failure() && needs.tagpr.outputs.tag != '' }}
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -93,14 +95,13 @@ jobs:
       TAG: ${{ needs.tagpr.outputs.tag }}
     steps:
       - uses: actions/download-artifact@v8.0.2
+        if: needs.build.result == 'success'
         with:
-          path: dist
           merge-multiple: true
-      - name: Upload binaries
-        if: hashFiles('dist/*.tar.gz') != ''
-        working-directory: dist
+      - name: Upload the binaries with their checksums
+        if: needs.build.result == 'success'
         run: |
           sha256sum -- *.tar.gz >checksums.txt
-          gh release upload "$TAG" --clobber -- *
+          gh release upload "$TAG" --clobber -- *.tar.gz checksums.txt
       - name: Publish the release
         run: gh release edit "$TAG" --draft=false

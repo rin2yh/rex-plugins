@@ -16,7 +16,7 @@ Release:
 
 - The tagpr workflow builds every `cmd/<name>/main.go` when `steps.tagpr.outputs.tag` is set. A tag pushed with `GITHUB_TOKEN` does not start another workflow.
 - `.tagpr` sets `release = draft`. The workflow uploads `<name>_<os>_<arch>.tar.gz` and `checksums.txt`, then publishes the release. Releases here are immutable, so files cannot be added after publishing.
-- The build lives in the workflow, not in `scripts/`, because only the workflow runs it. A matrix job builds each target with read-only access and passes its archives to the publish job as artifacts. The publish job adds `checksums.txt`, uploads, and publishes. Conditions are `if:` expressions.
+- The build lives in the workflow, not in `scripts/`, because only the workflow runs it. A matrix of command, OS, and architecture builds one binary per job with read-only access and passes its archive to the publish job as an artifact. The commands are the directories under `cmd/`, listed by the tagpr job. The publish job adds `checksums.txt`, uploads, and publishes. Conditions are `if:` expressions.
 - A build or upload that failed leaves a draft, and tagpr does not set the tag again on a new run. The build and publish jobs are separate from the tagpr job, so re-running the failed jobs reuses the tag from the first attempt.
 - The matrix targets are `darwin` and `linux` on `amd64` and `arm64`. The plugin runs on the Rex server's machine, and Rex supports macOS and Linux.
 - The repository keeps one tag, as in [Version the repository with one tag](../../../rex_pack/docs/adr/20261214T091524Z-03-version-the-repository-with-one-tag.md).
