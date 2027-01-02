@@ -29,19 +29,19 @@ func main() {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(2)
 	}
-	source := rexSource{call: rexCLI(), exclude: creatorName}
+	rex := rexSource{run: rexCLI(), exclude: creatorName}
 	plugin := blockplugin.Plugin{Version: version(), Creators: []blockplugin.Creator{{
 		Name:        creatorName,
 		Title:       "Pane Picker",
-		Description: "Lists the panes of every session and tab.",
+		Description: "Lists the panes of every session and tab and jumps to the one you pick.",
 		Flavors: []blockplugin.Flavor{{
 			Name:        "panes",
 			Title:       "Panes",
-			Description: "Lists the panes of every session and tab.",
+			Description: "Lists the panes of every session and tab and jumps to the one you pick.",
 			UI:          []string{"terminal"},
 		}},
-		Open: func(blockplugin.Block) (blockplugin.UI, error) {
-			return newPicker(source), nil
+		Open: func(block blockplugin.Block) (blockplugin.UI, error) {
+			return newPicker(rex, block.ClientID), nil
 		},
 	}}}
 	if err := plugin.Serve(in, out); err != nil {

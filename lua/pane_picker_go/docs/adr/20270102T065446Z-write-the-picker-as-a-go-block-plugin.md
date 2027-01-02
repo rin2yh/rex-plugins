@@ -41,6 +41,15 @@ For the block, from stage 2:
 - The block keeps no state. `block.snapshot` writes nothing, and a restored block lists the panes anew.
 - Widths count wide characters as two columns from a short table of ranges, not from a library.
 
+For the keys, from stage 3:
+
+- The default keys, the rows, and their colors are those of the fzf picker, so moving to the Go picker changes no habit.
+- A key made of one character typed twice, such as `gg`, runs on the second press. Any other key in between starts over.
+- The filter takes words and keeps the panes whose session, tab, title, state, and detail together hold every word, ignoring case. fzf matched fuzzily. Folds are open while a filter is set, so a match is never hidden.
+- `enter` calls `session.focus_block`, then `session.select` on the client that made the block, which `block.create` names. A block that Rex restored has no client, so only the focus moves.
+- An error from Rex shows in the footer until the next key, and the picker stays open.
+- The keys are fixed until stage 4, which passes `opts.keys` through the plugin's settings.
+
 ## Alternatives
 
 - A Go program with its own terminal UI, run in a pane. Works on Rex 1.0, but it is one more program in a terminal, and Rex knows nothing about it.

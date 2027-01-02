@@ -3,26 +3,55 @@ package main
 import (
 	"fmt"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/rin2yh/rex-plugins/internal/blockplugin"
 )
 
-const footer = "j/k move · r refresh · q quit"
+const footer = "enter jump · l/h session · / filter · q quit · ? help"
 
-type row struct {
-	text   string
-	header bool
+var helpLines = []string{
+	"j/k move · gg/G top/bottom · space fold",
+	"R/M unfold/fold all · r refresh",
+}
+
+var defaultKeys = map[string]string{
+	"j":      "down",
+	"k":      "up",
+	"down":   "down",
+	"up":     "up",
+	"gg":     "first",
+	"G":      "last",
+	"l":      "next_session",
+	"h":      "prev_session",
+	"space":  "toggle",
+	"R":      "open_all",
+	"M":      "close_all",
+	"enter":  "select",
+	"/":      "filter",
+	"q":      "quit",
+	"ctrl-c": "quit",
+	"r":      "refresh",
+	"?":      "help",
 }
 
 type picker struct {
-	source   Source
-	rows     []row
-	cursor   int
-	top      int
-	size     blockplugin.Size
-	notice   string
-	loaded   chan result
-	fetching bool
+	rex       Rex
+	clientID  string
+	keymap    map[string]string
+	sessions  []Session
+	collapsed map[string]bool
+	filter    string
+	filtering bool
+	help      bool
+	pending   string
+	rows      []row
+	cursor    int
+	top       int
+	size      blockplugin.Size
+	notice    string
+	loaded    chan result
+	fetching  bool
 }
 
 type result struct {
@@ -30,9 +59,9 @@ type result struct {
 	err      error
 }
 
-func newPicker(source Source) blockplugin.UI {
+func newPicker(rex Rex, clientID string) blockplugin.UI {
 	return func(t *blockplugin.Terminal) error {
-		p := &picker{source: source, size: t.Size, loaded: make(chan result, 1)}
+		p := &picker{rex: rex, clientID: clientID, keymap: defaultKeys, collapsed: map[string]bool{}, size: t.Size, loaded: make(chan result, 1)}
 		return p.run(t)
 	}
 }
@@ -54,12 +83,20 @@ func (p *picker) run(t *blockplugin.Terminal) error {
 			if event.Resize != nil {
 				p.size = *event.Resize
 			}
-			if p.keys(event.Input) {
-				return nil
+			for _, key := range keys(event.Input) {
+				if p.press(key) {
+					return nil
+				}
 			}
 		case r := <-p.loaded:
 			p.fetching = false
-			p.show(r)
+			p.notice = ""
+			if r.err != nil {
+				p.notice = "Error: " + r.err.Error()
+				continue
+			}
+			p.sessions = r.sessions
+			p.rebuild(p.identity())
 		}
 	}
 }
@@ -71,68 +108,207 @@ func (p *picker) refresh() {
 	p.fetching = true
 	p.notice = "Loading…"
 	go func() {
-		sessions, err := p.source.Sessions()
+		sessions, err := p.rex.Sessions()
 		p.loaded <- result{sessions, err}
 	}()
 }
 
-func (p *picker) show(r result) {
-	p.notice = ""
-	if r.err != nil {
-		p.notice = "Error: " + r.err.Error()
-		return
+func (p *picker) identity() string {
+	if p.cursor < len(p.rows) {
+		return p.rows[p.cursor].identity()
 	}
-	p.rows = rows(r.sessions)
-	if len(p.rows) == 0 {
-		p.notice = "No panes."
+	return ""
+}
+
+func (p *picker) rebuild(identity string) {
+	p.rows = rows(p.sessions, p.collapsed, p.filter)
+	for i, r := range p.rows {
+		if r.identity() == identity {
+			p.cursor = i
+			return
+		}
 	}
 	p.cursor = min(p.cursor, max(len(p.rows)-1, 0))
 }
 
-func (p *picker) keys(input []byte) bool {
-	text := strings.NewReplacer("\x1b[A", "k", "\x1b[B", "j", "\x1bOA", "k", "\x1bOB", "j").Replace(string(input))
-	for _, key := range text {
-		switch key {
-		case 'q', 3:
-			return true
-		case 'j':
-			p.cursor = min(p.cursor+1, max(len(p.rows)-1, 0))
-		case 'k':
-			p.cursor = max(p.cursor-1, 0)
-		case 'r':
-			p.refresh()
-		}
-	}
-	return false
-}
-
-func rows(sessions []Session) []row {
-	list := []row{}
-	for _, s := range sessions {
-		list = append(list, row{text: "▾ " + s.Label, header: true})
-		for _, tab := range s.Tabs {
-			list = append(list, row{text: "  ▾ " + tab.Label, header: true})
-			for _, pane := range tab.Panes {
-				mark := " "
-				if pane.Focused {
-					mark = "*"
-				}
-				text := "    " + mark + " " + pane.Title
-				if pane.State != "" {
-					text += " [" + pane.State + "]"
-				}
-				if pane.Detail != "" {
-					text += "  " + pane.Detail
-				}
-				list = append(list, row{text: text})
+func keys(input []byte) []string {
+	var list []string
+	for len(input) > 0 {
+		switch b := input[0]; {
+		case b == 0x1b && len(input) > 2 && (input[1] == '[' || input[1] == 'O'):
+			end := 2
+			for end < len(input) && (input[end] < 0x40 || input[end] > 0x7e) {
+				end++
 			}
+			if end < len(input) {
+				switch input[end] {
+				case 'A':
+					list = append(list, "up")
+				case 'B':
+					list = append(list, "down")
+				}
+				end++
+			}
+			input = input[end:]
+		case b == 0x1b:
+			list = append(list, "esc")
+			input = input[1:]
+		case b == '\r' || b == '\n':
+			list = append(list, "enter")
+			input = input[1:]
+		case b == 0x7f || b == 0x08:
+			list = append(list, "backspace")
+			input = input[1:]
+		case b == 0x03:
+			list = append(list, "ctrl-c")
+			input = input[1:]
+		case b == ' ':
+			list = append(list, "space")
+			input = input[1:]
+		case b < 0x20:
+			input = input[1:]
+		default:
+			r, size := utf8.DecodeRune(input)
+			list = append(list, string(r))
+			input = input[size:]
 		}
 	}
 	return list
 }
 
+func (p *picker) press(key string) bool {
+	if !p.fetching {
+		p.notice = ""
+	}
+	if p.filtering {
+		return p.typeFilter(key)
+	}
+	pending := p.pending
+	p.pending = ""
+	if action, ok := p.keymap[key+key]; ok {
+		if pending == key {
+			return p.act(action)
+		}
+		p.pending = key
+		if _, single := p.keymap[key]; !single {
+			return false
+		}
+	}
+	return p.act(p.keymap[key])
+}
+
+func (p *picker) typeFilter(key string) bool {
+	switch key {
+	case "esc":
+		p.filtering = false
+		p.filter = ""
+	case "enter":
+		return p.act("select")
+	case "up", "down":
+		return p.act(key)
+	case "ctrl-c":
+		return true
+	case "backspace":
+		if p.filter != "" {
+			_, size := utf8.DecodeLastRuneInString(p.filter)
+			p.filter = p.filter[:len(p.filter)-size]
+		}
+	case "space":
+		p.filter += " "
+	default:
+		p.filter += key
+	}
+	p.rebuild(p.identity())
+	return false
+}
+
+func (p *picker) act(action string) bool {
+	last := max(len(p.rows)-1, 0)
+	switch action {
+	case "quit":
+		return true
+	case "down":
+		p.cursor = min(p.cursor+1, last)
+	case "up":
+		p.cursor = max(p.cursor-1, 0)
+	case "first":
+		p.cursor = 0
+	case "last":
+		p.cursor = last
+	case "next_session":
+		for i := p.cursor + 1; i < len(p.rows); i++ {
+			if p.rows[i].kind == sessionRow {
+				p.cursor = i
+				break
+			}
+		}
+	case "prev_session":
+		for i := p.cursor - 1; i >= 0; i-- {
+			if p.rows[i].kind == sessionRow {
+				p.cursor = i
+				break
+			}
+		}
+	case "toggle":
+		if p.cursor < len(p.rows) {
+			fold := p.rows[p.cursor].fold
+			p.collapsed[fold] = !p.collapsed[fold]
+			p.rebuild(fold)
+		}
+	case "open_all":
+		identity := p.identity()
+		p.collapsed = map[string]bool{}
+		p.rebuild(identity)
+	case "close_all":
+		identity := ""
+		if p.cursor < len(p.rows) {
+			identity = p.rows[p.cursor].session
+		}
+		for _, s := range p.sessions {
+			p.collapsed[s.ID] = true
+			for _, tab := range s.Tabs {
+				p.collapsed[tab.ID] = true
+			}
+		}
+		p.rebuild(identity)
+	case "select":
+		if p.cursor >= len(p.rows) {
+			return false
+		}
+		if err := p.rex.Jump(p.rows[p.cursor].target, p.clientID); err != nil {
+			p.notice = "Error: " + err.Error()
+			return false
+		}
+		return true
+	case "filter":
+		p.filtering = true
+	case "refresh":
+		p.refresh()
+	case "help":
+		p.help = !p.help
+	}
+	return false
+}
+
+func (p *picker) status() []string {
+	var lines []string
+	if p.help && !p.filtering {
+		lines = append(lines, helpLines...)
+	}
+	switch {
+	case p.notice != "":
+		lines = append(lines, p.notice)
+	case p.filtering:
+		lines = append(lines, "/ "+p.filter+"▏")
+	default:
+		lines = append(lines, footer)
+	}
+	return lines
+}
+
 func (p *picker) frame() string {
-	columns, height := max(p.size.Columns, 1), max(p.size.Rows-1, 1)
+	status := p.status()
+	columns, height := max(p.size.Columns, 1), max(p.size.Rows-len(status), 1)
 	if p.cursor < p.top {
 		p.top = p.cursor
 	}
@@ -143,52 +319,18 @@ func (p *picker) frame() string {
 	b.WriteString("\x1b[H")
 	for i := 0; i < height; i++ {
 		index := p.top + i
-		switch {
-		case p.notice != "" && i == 0 && len(p.rows) == 0:
-			b.WriteString(fit(p.notice, columns))
-		case index < len(p.rows):
-			line := fit(p.rows[index].text, columns)
-			switch {
-			case index == p.cursor:
-				b.WriteString("\x1b[7m" + line + "\x1b[0m")
-			case p.rows[index].header:
-				b.WriteString("\x1b[1m" + line + "\x1b[0m")
-			default:
-				b.WriteString(line)
-			}
+		if index < len(p.rows) {
+			b.WriteString(render(p.rows[index], columns, index == p.cursor))
+		} else if i == 0 && p.notice == "" && !p.fetching {
+			b.WriteString("No panes.")
 		}
 		b.WriteString("\x1b[K\r\n")
 	}
-	status := footer
-	if p.notice != "" && len(p.rows) > 0 {
-		status = p.notice
-	}
-	b.WriteString("\x1b[2m" + fit(status, columns) + "\x1b[0m\x1b[K")
-	return b.String()
-}
-
-func fit(text string, columns int) string {
-	width := 0
-	for i, r := range text {
-		w := runeWidth(r)
-		if width+w > columns {
-			return text[:i]
+	for i, line := range status {
+		if i > 0 {
+			b.WriteString("\r\n")
 		}
-		width += w
+		b.WriteString("\x1b[2m" + fit(line, columns) + "\x1b[0m\x1b[K")
 	}
-	return text
-}
-
-func runeWidth(r rune) int {
-	switch {
-	case r < 0x20, r >= 0x7f && r < 0xa0:
-		return 0
-	case r >= 0x300 && r <= 0x36f, r >= 0x200b && r <= 0x200f, r >= 0xfe00 && r <= 0xfe0f:
-		return 0
-	case r >= 0x1100 && r <= 0x115f, r >= 0x2e80 && r <= 0xa4cf, r >= 0xac00 && r <= 0xd7a3,
-		r >= 0xf900 && r <= 0xfaff, r >= 0xfe30 && r <= 0xfe4f, r >= 0xff00 && r <= 0xff60,
-		r >= 0xffe0 && r <= 0xffe6, r >= 0x1f300 && r <= 0x1faff, r >= 0x20000 && r <= 0x3fffd:
-		return 2
-	}
-	return 1
+	return b.String()
 }

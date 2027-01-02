@@ -46,6 +46,7 @@ type Block struct {
 	ID        string
 	SessionID string
 	Flavor    string
+	ClientID  string
 }
 
 type UI func(*Terminal) error
@@ -64,6 +65,9 @@ type message struct {
 	StreamID       int    `json:"stream_id"`
 	Token          string `json:"token"`
 	Size           Size   `json:"size"`
+	Caller         struct {
+		ClientID string `json:"client_id"`
+	} `json:"caller"`
 }
 
 type welcome struct {
@@ -219,7 +223,7 @@ func (s *session) create(m message) error {
 		if c.Name != m.Creator {
 			continue
 		}
-		ui, err := c.Open(Block{ID: m.BlockID, SessionID: m.SessionID, Flavor: m.Flavor})
+		ui, err := c.Open(Block{ID: m.BlockID, SessionID: m.SessionID, Flavor: m.Flavor, ClientID: m.Caller.ClientID})
 		if err != nil {
 			return s.fail(m.ID, "internal", err.Error())
 		}
