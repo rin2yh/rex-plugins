@@ -22,11 +22,14 @@ on:
       - 'lua/*/docs/**'
       - 'lua/*/test/**'
       - 'mise.toml'
-      - 'scripts/build-release.sh'
       - 'scripts/check-comments.sh'
       - 'scripts/run-tests.sh'
       - 'stylua.toml'
   workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag of a draft release to build and publish again
+        type: string
 
 permissions:
   contents: write
@@ -48,35 +51,35 @@ jobs:
         uses: Songmu/tagpr@v1.22.1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - id: release
-        name: Find the release to publish
+      - name: Pick the release tag
+        env:
+          TAG: ${{ steps.tagpr.outputs.tag || inputs.tag }}
+        run: echo "TAG=$TAG" >>"$GITHUB_ENV"
+      - name: Check out the release tag
+        if: env.TAG != ''
+        run: git checkout --quiet "$TAG"
+      - name: Build binaries
+        if: env.TAG != '' && hashFiles('cmd/*/main.go') != ''
+        env:
+          CGO_ENABLED: '0'
+        run: |
+          mkdir dist
+          for main in cmd/*/main.go; do
+            name=$(basename "$(dirname "$main")")
+            for target in darwin/amd64 darwin/arm64 linux/amd64 linux/arm64; do
+              GOOS=${target%/*} GOARCH=${target#*/} go build -trimpath -ldflags='-s -w' -o "build/$target/$name" "./cmd/$name"
+              tar -C "build/$target" -czf "dist/${name}_${target/\//_}.tar.gz" "$name"
+            done
+          done
+          cd dist
+          sha256sum -- *.tar.gz >checksums.txt
+      - name: Upload binaries
+        if: env.TAG != '' && hashFiles('cmd/*/main.go') != ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ steps.tagpr.outputs.tag }}
-        run: |
-          if [ -z "$TAG" ]; then
-            candidate="v$(git show "$GITHUB_SHA:VERSION")"
-            if [ "$(gh release view "$candidate" --json isDraft --jq .isDraft 2>/dev/null)" = true ]; then
-              TAG=$candidate
-            fi
-          fi
-          echo "tag=$TAG" >>"$GITHUB_OUTPUT"
-      - name: Build release binaries
-        if: steps.release.outputs.tag != ''
-        env:
-          TAG: ${{ steps.release.outputs.tag }}
-        run: |
-          git checkout --quiet "$TAG"
-          ./scripts/build-release.sh dist
+        run: gh release upload "$TAG" dist/* --clobber
       - name: Publish the release
-        if: steps.release.outputs.tag != ''
+        if: env.TAG != ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ steps.release.outputs.tag }}
-        run: |
-          shopt -s nullglob
-          files=(dist/*)
-          if [ "${#files[@]}" -gt 0 ]; then
-            gh release upload "$TAG" "${files[@]}" --clobber
-          fi
-          gh release edit "$TAG" --draft=false
+        run: gh release edit "$TAG" --draft=false

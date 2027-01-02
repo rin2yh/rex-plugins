@@ -61,13 +61,15 @@ updates a pull request that updates `VERSION` when a push to `main` includes
 any file outside the exclusions in [the tagpr workflow](.github/workflows/tagpr.yml).
 The exclusions cover documentation, agent files, tests, and development tooling.
 After the release pull request merges, tagpr pushes the `vX.Y.Z` tag and
-drafts a GitHub Release with generated release notes. The workflow then runs
-`scripts/build-release.sh`, uploads the binaries and `checksums.txt`, and
-publishes the release. Edit the published notes on the release page.
+drafts a GitHub Release with generated release notes. The workflow then
+builds every `cmd/<name>/main.go` for macOS and Linux on `amd64` and `arm64`,
+uploads the archives and `checksums.txt`, and publishes the release. Edit the
+published notes on the release page.
 
-The script builds every `cmd/<name>/main.go` for macOS and Linux on `amd64`
-and `arm64`. To try a binary from your local clone, build it into `bin/`,
-which git ignores:
+If the build or the upload fails, the release stays a draft. Run the tagpr
+workflow by hand with the tag, such as `v1.2.3`, to build and publish it again.
+
+To try a binary from your local clone, build it into `bin/`, which git ignores:
 
 ```sh
 go build -o bin/<name> ./cmd/<name>
