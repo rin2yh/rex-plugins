@@ -19,7 +19,7 @@ func version() string {
 func main() {
 	pipes, ok := os.LookupEnv("REX_PLUGIN_PIPES")
 	if !ok {
-		fmt.Fprintf(os.Stderr, "pane_picker %s is a Rex block plugin. Rex starts it from rex.plugin, so it has nothing to do when run by hand.\n", version())
+		fmt.Fprintf(os.Stderr, "pane_picker_go %s is a Rex block plugin. Rex starts it from rex.plugin, so it has nothing to do when run by hand.\n", version())
 		os.Exit(2)
 	}
 	in, out, err := blockplugin.Pipes(pipes)
