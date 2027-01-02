@@ -38,7 +38,7 @@ concurrency:
 
 jobs:
   tagpr:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     outputs:
       tag: ${{ steps.tagpr.outputs.tag }}
       commands: ${{ steps.commands.outputs.list }}
