@@ -64,4 +64,4 @@ Install and load:
 - Without `rev`, `VERSION` on `main` names the last release, so the Lua files can be newer than the binary until the next release.
 - Switching `rev` back to an older version downloads it again.
 - The restart on a changed path comes from [GoRex's notes on the protocol](https://github.com/TheLazyLemur/gorex/blob/main/docs/specs/rex-parity/plugin-protocol.md), recorded on 1.1.0-preview.2. It needs checking on a real Rex once block plugins are stable.
-- A release without any `cmd/` directory publishes with no files, as before.
+- A release needs at least one command under `cmd/`. Without one, the build job fails on its empty matrix and the release stays a draft. The repository always ships a command, so the workflow has no path for a release with no files.

@@ -70,7 +70,8 @@ builds every command under `cmd/`, uploads the archives and `checksums.txt`,
 and publishes the release. Edit the published notes on the release page.
 
 If the build or the upload fails, the release stays a draft. Re-run the failed
-jobs of that workflow run to build and publish it again.
+jobs of that workflow run to build and publish it again. The build also fails
+when `cmd/` holds no command.
 
 To try a binary from your local clone, build it into `bin/`, which git ignores:
 

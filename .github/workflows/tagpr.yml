@@ -57,7 +57,7 @@ jobs:
 
   build:
     needs: tagpr
-    if: needs.tagpr.outputs.tag != '' && needs.tagpr.outputs.commands != '[]'
+    if: needs.tagpr.outputs.tag != ''
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     permissions:
@@ -91,7 +91,6 @@ jobs:
 
   publish:
     needs: [tagpr, build]
-    if: ${{ !cancelled() && !failure() && needs.tagpr.outputs.tag != '' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     env:
@@ -100,11 +99,9 @@ jobs:
       TAG: ${{ needs.tagpr.outputs.tag }}
     steps:
       - uses: actions/download-artifact@v8.0.2
-        if: needs.build.result == 'success'
         with:
           merge-multiple: true
       - name: Upload the binaries with their checksums
-        if: needs.build.result == 'success'
         run: |
           sha256sum -- *.tar.gz >checksums.txt
           gh release upload "$TAG" --clobber -- *.tar.gz checksums.txt
