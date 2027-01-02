@@ -1,4 +1,4 @@
-name: tagpr
+name: Release
 
 on:
   push:
@@ -13,7 +13,7 @@ on:
       - '.github/workflows/ci.yml'
       - '.github/workflows/dependabot-auto-merge.yml'
       - '.github/workflows/macos.yml'
-      - '.github/workflows/verify-action-pins.yml'
+      - '.github/workflows/workflow-checks.yml'
       - '.gitignore'
       - '.luarc.json'
       - 'AGENTS.md'

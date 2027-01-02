@@ -1,4 +1,4 @@
-name: Verify action pins
+name: Workflow checks
 
 on:
   pull_request:

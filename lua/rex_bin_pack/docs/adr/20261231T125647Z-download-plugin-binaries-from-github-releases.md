@@ -14,7 +14,7 @@ Block plugins (`rex.plugin`) exist only in the Rex Server 1.1.0 previews and are
 
 Release:
 
-- The tagpr workflow builds every command under `cmd/` before it runs tagpr. A build that fails stops the run, so no tag and no release exist for code that does not build. A tag pushed with `GITHUB_TOKEN` does not start another workflow, so everything stays in this one.
+- The release workflow builds every command under `cmd/` before it runs tagpr. A build that fails stops the run, so no tag and no release exist for code that does not build. A tag pushed with `GITHUB_TOKEN` does not start another workflow, so everything stays in this one.
 - tagpr keeps the tag, the release title, and the release notes. `.tagpr` sets `release = draft`, the setting [tagpr's guide](https://github.com/Songmu/tagpr/blob/v1.22.1/docs/guides/immutable-releases.md) gives for immutable releases. The publish job uploads `<name>_<os>_<arch>.tar.gz` and `checksums.txt` to the draft and publishes it right away. Releases here are immutable, so files cannot be added after publishing.
 - A matrix of command, OS, and architecture builds one binary per job with read-only access and passes its archive to the publish job as an artifact. A small job lists the commands first. The publish job adds `checksums.txt`, uploads, and publishes.
 - Only an upload that fails after the tag leaves a draft. tagpr does not set the tag again on a new run, but the publish job is separate from the tagpr job, so re-running it reuses the tag and the archives from the first attempt. The archives are kept for seven days.
@@ -67,4 +67,4 @@ Install and load:
 - Switching `rev` back to an older version downloads it again.
 - The restart on a changed path comes from [GoRex's notes on the protocol](https://github.com/TheLazyLemur/gorex/blob/main/docs/specs/rex-parity/plugin-protocol.md), recorded on 1.1.0-preview.2. It needs checking on a real Rex once block plugins are stable.
 - A release needs at least one command under `cmd/`. Without one, the build job fails on its empty matrix and tagpr does not run. The repository always ships a command, so the workflow has no path for a release with no files.
-- The build runs on every push to `main` that starts the tagpr workflow, not only for releases.
+- The build runs on every push to `main` that starts the release workflow, not only for releases.
