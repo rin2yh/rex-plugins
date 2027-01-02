@@ -1,4 +1,4 @@
-name: Workflow checks
+name: Workflow CI
 
 on:
   pull_request:
