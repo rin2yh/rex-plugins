@@ -64,14 +64,17 @@ The repository uses one semantic version tag for all plugins. Tagpr opens or
 updates a pull request that updates `VERSION` when a push to `main` includes
 any file outside the exclusions in [the tagpr workflow](.github/workflows/tagpr.yml).
 The exclusions cover documentation, agent files, tests, and development tooling.
+The workflow builds every command under `cmd/` before it runs tagpr. If a
+build fails, tagpr does not run, so no tag or release is created. Fix the
+build on `main` and the workflow runs again.
+
 After the release pull request merges, tagpr pushes the `vX.Y.Z` tag and
 drafts a GitHub Release with generated release notes. The workflow then
-builds every command under `cmd/`, uploads the archives and `checksums.txt`,
-and publishes the release. Edit the published notes on the release page.
+uploads the archives and `checksums.txt` and publishes the release. Edit the
+published notes on the release page.
 
-If the build or the upload fails, the release stays a draft. Re-run the failed
-jobs of that workflow run to build and publish it again. The build also fails
-when `cmd/` holds no command.
+A release stays a draft only if that upload fails. Re-run the failed `publish`
+job within seven days to publish it.
 
 To try a binary from your local clone, build it into `bin/`, which git ignores:
 
