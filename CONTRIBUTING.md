@@ -68,8 +68,8 @@ builds every `cmd/<name>/main.go` for macOS and Linux on `amd64` and `arm64`,
 uploads the archives and `checksums.txt`, and publishes the release. Edit the
 published notes on the release page.
 
-If the build or the upload fails, the release stays a draft. Run the tagpr
-workflow by hand with the tag, such as `v1.2.3`, to build and publish it again.
+If the build or the upload fails, the release stays a draft. Re-run the failed
+jobs of that workflow run to build and publish it again.
 
 To try a binary from your local clone, build it into `bin/`, which git ignores:
 

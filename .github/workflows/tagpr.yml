@@ -26,10 +26,6 @@ on:
       - 'scripts/run-tests.sh'
       - 'stylua.toml'
   workflow_dispatch:
-    inputs:
-      tag:
-        description: Tag of a draft release to build and publish again
-        type: string
 
 permissions:
   contents: write
@@ -43,7 +39,7 @@ jobs:
   tagpr:
     runs-on: ubuntu-latest
     outputs:
-      tag: ${{ steps.tagpr.outputs.tag || inputs.tag }}
+      tag: ${{ steps.tagpr.outputs.tag }}
     steps:
       - uses: actions/checkout@v7.0.1
         with:
