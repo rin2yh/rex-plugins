@@ -8,6 +8,7 @@ comments=$(
       sed -E 's/"([^"\\]|\\.)*"//g; s/'"'"'([^'"'"'\\]|\\.)*'"'"'//g' "$f" | grep -n -e '--' | sed "s|^|$f:|" || true
     done
     git ls-files '*.sh' '.githooks/*' | xargs grep -n -E '^[[:space:]]*#' /dev/null | grep -v -E ':1:#!|# shellcheck ' || true
+    git ls-files '*.go' | xargs grep -n -E '^[[:space:]]*(//|/\*)' /dev/null | grep -v -E ':[[:space:]]*//go:' || true
   }
 )
 if [ -n "$comments" ]; then
