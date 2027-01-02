@@ -7,3 +7,7 @@ for test_script in lua/*/test/run.sh; do
     "$test_script"
   fi
 done
+
+if [ -f go.mod ]; then
+  go test ./...
+fi

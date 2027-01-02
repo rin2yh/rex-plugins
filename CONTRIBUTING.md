@@ -6,6 +6,8 @@ Each plugin lives in `lua/<name>/` with its own `init.lua`, `README.md`, and, if
 
 Code shared by plugins lives in `lua/rex_plugins/<name>/init.lua` and is loaded with `require("rex_plugins.<name>")`. `lua/rex_plugins/` is not a plugin.
 
+A plugin with a binary keeps its Go command in `cmd/<name>/` and the packages it shares in `internal/`. The repository is one Go module.
+
 ## Setup
 
 Tools are pinned in `mise.toml`. Install them and enable the git hooks:
@@ -17,10 +19,11 @@ git config core.hooksPath .githooks
 
 The pre-commit hook runs:
 
-- a check that rejects comments in Lua and shell files
+- a check that rejects comments in Lua, shell, and Go files
 - `stylua --check lua` for formatting
 - `lua-language-server --check .` for lint
-- every `lua/*/test/run.sh`
+- `gofmt -l .` and `go vet ./...`
+- every `lua/*/test/run.sh`, then `go test ./...`
 
 Run it by hand with `.githooks/pre-commit`. The `commit-msg` hook runs Cocogitto.
 
@@ -34,7 +37,9 @@ The same tests run on macOS 15 after each push to `main`. They stay out of pull 
 
 ## Tests
 
-Tests run on Rex's Lua through `rex do`. On macOS 15 or later, install Rex with `brew install --cask rex-app`. On Linux, follow [Installing on Linux](https://www.superlogical.com/rex/docs/linux/installation).
+Go tests run with `go test ./...` and need Go 1.25 or newer. They replay lines recorded from Rex, so they need no Rex.
+
+Lua tests run on Rex's Lua through `rex do`. On macOS 15 or later, install Rex with `brew install --cask rex-app`. On Linux, follow [Installing on Linux](https://www.superlogical.com/rex/docs/linux/installation).
 
 ```sh
 ./lua/rex_pack/test/run.sh

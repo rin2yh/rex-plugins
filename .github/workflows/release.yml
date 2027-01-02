@@ -21,6 +21,7 @@ on:
       - 'README.md'
       - 'lua/*/README.md'
       - 'lua/*/docs/**'
+      - '**/*_test.go'
       - 'lua/*/test/**'
       - 'mise.toml'
       - 'scripts/check-comments.sh'
