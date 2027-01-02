@@ -32,11 +32,21 @@ For the protocol:
 - The code uses the standard library only.
 - Tests replay lines recorded from Rex, so they run without it.
 
+For the block, from stage 2:
+
+- The creator is `com.github.rin2yh.pane-picker-go` and its flavor `panes`. Rex takes lowercase letters, digits, and dashes in a name, so the underscores of the plugin's name become dashes.
+- The block has a terminal UI. After `terminal.open` the plugin connects to the data socket, sends `0x01` and the token, and writes escape sequences. Rex sends frames of a kind byte, a length, and a payload. The plugin reads input (1) and resize (2) and skips the other kinds, which on revision 77 are watched (3) and the caller of an input (4).
+- When the UI ends, the plugin says `data.closed` with the bytes it wrote and `done`, and Rex closes the block. `stopped` means Rex closed the stream first.
+- The plugin reads sessions, windows, and blocks with `rex api call`, using the `rex` in `REX_BIN_DIR` or on `PATH`. The calls are `session.list`, `session.view`, and `block.method`, the ones the Lua picker makes through `rex.call`. A fetch runs apart from the keys, so the list stays responsive.
+- The block keeps no state. `block.snapshot` writes nothing, and a restored block lists the panes anew.
+- Widths count wide characters as two columns from a short table of ranges, not from a library.
+
 ## Alternatives
 
 - A Go program with its own terminal UI, run in a pane. Works on Rex 1.0, but it is one more program in a terminal, and Rex knows nothing about it.
 - Keep fzf and move the shell that it calls back into a Go command. The smallest change, but the key handling stays tied to fzf.
 - A Lua module plugin, `rex.plugin{ module = ... }`. Needs no binary, but a callback may compute for one second only, and all blocks of a plugin share one Lua state.
+- Speak Rex's control protocol over its socket for the pane data. No process per call, but it is a second undocumented protocol to follow. A call through the CLI takes about 10 ms.
 - Change `pane_picker` itself to open the Go block when it gets a binary, with fzf as the fallback. One name for users, but one plugin with two pickers that differ in small ways, and a failure of the Go side hides behind the fallback.
 - Write everything in one change. The release workflow would stay broken until it is done, and the review would be large.
 

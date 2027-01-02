@@ -8,6 +8,8 @@ import (
 	"github.com/rin2yh/rex-plugins/internal/blockplugin"
 )
 
+const creatorName = "com.github.rin2yh.pane-picker-go"
+
 func version() string {
 	info, ok := debug.ReadBuildInfo()
 	if !ok || info.Main.Version == "" {
@@ -27,7 +29,22 @@ func main() {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(2)
 	}
-	if err := (blockplugin.Plugin{Version: version()}).Serve(in, out); err != nil {
+	source := rexSource{call: rexCLI(), exclude: creatorName}
+	plugin := blockplugin.Plugin{Version: version(), Creators: []blockplugin.Creator{{
+		Name:        creatorName,
+		Title:       "Pane Picker",
+		Description: "Lists the panes of every session and tab.",
+		Flavors: []blockplugin.Flavor{{
+			Name:        "panes",
+			Title:       "Panes",
+			Description: "Lists the panes of every session and tab.",
+			UI:          []string{"terminal"},
+		}},
+		Open: func(blockplugin.Block) (blockplugin.UI, error) {
+			return newPicker(source), nil
+		},
+	}}}
+	if err := plugin.Serve(in, out); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
