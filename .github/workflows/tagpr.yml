@@ -37,7 +37,7 @@ concurrency:
   group: tagpr
 
 jobs:
-  commands:
+  list-commands:
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
@@ -53,14 +53,14 @@ jobs:
         run: echo "list=$(ls cmd 2>/dev/null | jq -Rnc '[inputs]')" >>"$GITHUB_OUTPUT"
 
   build:
-    needs: commands
+    needs: list-commands
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     permissions:
       contents: read
     strategy:
       matrix:
-        command: ${{ fromJSON(needs.commands.outputs.list) }}
+        command: ${{ fromJSON(needs.list-commands.outputs.list) }}
         goos: [darwin, linux]
         goarch: [amd64, arm64]
     env:
