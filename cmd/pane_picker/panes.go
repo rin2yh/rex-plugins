@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 )
 
@@ -24,6 +25,24 @@ type Tab struct {
 	Panes []Pane
 }
 
+var defaultLabel = regexp.MustCompile(`^Window [0-9a-f]+$`)
+
+func (t Tab) focused() Pane {
+	for _, pane := range t.Panes {
+		if pane.Focused {
+			return pane
+		}
+	}
+	return t.Panes[0]
+}
+
+func (t Tab) name() string {
+	if t.Label == "" || defaultLabel.MatchString(t.Label) {
+		return t.focused().Title
+	}
+	return t.Label
+}
+
 type Pane struct {
 	ID      string
 	Title   string
@@ -32,37 +51,67 @@ type Pane struct {
 	Focused bool
 }
 
-type Source interface {
-	Sessions() ([]Session, error)
+type Target struct {
+	SessionID string
+	WindowID  string
+	BlockID   string
 }
 
-type caller func(method string, args, result any) error
+type Rex interface {
+	Sessions() ([]Session, error)
+	Jump(target Target, clientID string) error
+}
+
+type runner func(args ...string) ([]byte, error)
 
 type rexSource struct {
-	call    caller
+	run     runner
 	exclude string
 }
 
-func rexCLI() caller {
+func rexCLI() runner {
 	bin := "rex"
 	if dir := os.Getenv("REX_BIN_DIR"); dir != "" {
 		bin = filepath.Join(dir, "rex")
 	}
-	return func(method string, args, result any) error {
-		encoded, err := json.Marshal(args)
-		if err != nil {
-			return err
-		}
-		out, err := exec.Command(bin, "api", "call", method, string(encoded)).Output()
+	return func(args ...string) ([]byte, error) {
+		out, err := exec.Command(bin, args...).Output()
 		if err != nil {
 			var exit *exec.ExitError
 			if errors.As(err, &exit) && len(exit.Stderr) > 0 {
-				return fmt.Errorf("%s: %s", method, strings.TrimSpace(string(exit.Stderr)))
+				return nil, errors.New(strings.TrimPrefix(strings.TrimSpace(string(exit.Stderr)), "Error: "))
 			}
-			return fmt.Errorf("%s: %w", method, err)
+			return nil, err
 		}
-		return json.Unmarshal(out, result)
+		return out, nil
 	}
+}
+
+func (s rexSource) call(method string, args, result any) error {
+	encoded, err := json.Marshal(args)
+	if err != nil {
+		return err
+	}
+	out, err := s.run("api", "call", method, string(encoded))
+	if err != nil {
+		return fmt.Errorf("%s: %w", method, err)
+	}
+	if result == nil {
+		return nil
+	}
+	return json.Unmarshal(out, result)
+}
+
+func (s rexSource) Jump(target Target, clientID string) error {
+	focus := map[string]string{"session_id": target.SessionID, "block_id": target.BlockID}
+	if err := s.call("session.focus_block", focus, nil); err != nil {
+		return err
+	}
+	if clientID == "" {
+		return nil
+	}
+	_, err := s.run("-C", clientID, "do", "session.select", "session_id="+target.SessionID, "window_id="+target.WindowID)
+	return err
 }
 
 type sessionList struct {
