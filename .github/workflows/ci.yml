@@ -27,7 +27,7 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: mise exec -- cog check --ignore-merge-commits --ignore-fixup-commits "$BASE_SHA..$HEAD_SHA"
 
-  lockfile:
+  actions-lock:
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     env:
