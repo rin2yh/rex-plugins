@@ -16,9 +16,9 @@ Release:
 
 - The tagpr workflow builds every `cmd/<name>/main.go` when `steps.tagpr.outputs.tag` is set. A tag pushed with `GITHUB_TOKEN` does not start another workflow.
 - `.tagpr` sets `release = draft`. The workflow uploads `<name>_<os>_<arch>.tar.gz` and `checksums.txt`, then publishes the release. Releases here are immutable, so files cannot be added after publishing.
-- The build steps live in the workflow, not in `scripts/`, because only the workflow runs them. Conditions are `if:` expressions on the steps.
+- The build lives in the workflow, not in `scripts/`, because only the workflow runs it. A matrix job builds each target and passes the archives to the publish job as artifacts. Conditions are `if:` expressions.
 - A build or upload that failed leaves a draft, and tagpr does not set the tag again. The workflow takes a `tag` input on `workflow_dispatch` to build and publish that draft again.
-- The targets are `darwin` and `linux` on `amd64` and `arm64`. The plugin runs on the Rex server's machine, and Rex supports macOS and Linux.
+- The matrix targets are `darwin` and `linux` on `amd64` and `arm64`. The plugin runs on the Rex server's machine, and Rex supports macOS and Linux.
 - The repository keeps one tag, as in [Version the repository with one tag](../../../rex_pack/docs/adr/20261214T091524Z-03-version-the-repository-with-one-tag.md).
 - The workflow uses the Go on the runner. The `toolchain` line in `go.mod` selects the version, so no extra action needs pinning.
 
@@ -46,7 +46,7 @@ Install and load:
 - Build the download into rex_pack. Every user would carry the code and its requirements, and plugins loaded another way could not use it.
 - Put the binary inside the clone. Mixes downloaded files with the git checkout.
 - Trigger the build from the tag in a separate workflow. Needs a GitHub App token.
-- Build each target in a matrix job and pass the archives as artifacts. Needs two more actions for four short builds.
+- Build every target in one step with a shell loop. Needs no artifact actions, but puts the targets and the conditions in shell.
 - Find a stuck draft from `VERSION` in a shell step. More shell to read than a `tag` input.
 - Keep every installed version. The directory grows with each release, and nothing reads the old ones once a newer one is installed.
 - Download in the background. `rex.exec` blocks, and the plugin needs the path during `setup`.
