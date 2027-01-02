@@ -2,6 +2,6 @@
     releaseBranch = main
 	versionFile = VERSION
 	changelog = false
-	release = true
+	release = draft
 	commitPrefix = chore:
 	vPrefix = true

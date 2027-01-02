@@ -1,0 +1,29 @@
+name: Workflow CI
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/**'
+
+permissions:
+  contents: read
+
+jobs:
+  verify-action-pins:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install gh actions-lock
+        run: gh extension install github/gh-actions-lock --pin v0.5.1
+      - name: Check that every action in the workflows is pinned in actions.lock
+        run: gh actions-lock --verify
+      - name: Print the changes gh actions-lock would make
+        if: failure()
+        run: |
+          gh actions-lock --no-interactive
+          git --no-pager diff

@@ -26,6 +26,10 @@ Run it by hand with `.githooks/pre-commit`. The `commit-msg` hook runs Cocogitto
 
 For pull requests, GitHub Actions runs two jobs. The `lint` job checks source files and PR commit messages on Ubuntu 26.04. The `test` job runs the plugin tests with Rex on Ubuntu 26.04.
 
+A pull request that changes a file under `.github/workflows/` also runs the `verify-action-pins` job. It checks that every action the workflows use is pinned in `.github/workflows/actions.lock`, with `gh actions-lock --verify`.
+
+After adding or changing a `uses:` in a workflow, run `gh actions-lock` and commit the lockfile. Where the tool cannot run, such as a session without GitHub's GraphQL API, push the workflow change and copy the diff that the failed `verify-action-pins` job prints. Copy added entries only. A changed `commit:` on an existing entry means the tag moved, so look into it first.
+
 The same tests run on macOS 15 after each push to `main`. They stay out of pull requests because macOS runners are often unavailable, which blocked merges. Check that run for problems that only appear on macOS, such as syntax that its Bash 3.2 does not support.
 
 ## Tests
@@ -60,9 +64,23 @@ The repository uses one semantic version tag for all plugins. Tagpr opens or
 updates a pull request that updates `VERSION` when a push to `main` includes
 any file outside the exclusions in [the release workflow](.github/workflows/release.yml).
 The exclusions cover documentation, agent files, tests, and development tooling.
+The workflow builds every command under `cmd/` before it runs tagpr. If a
+build fails, tagpr does not run, so no tag or release is created. Fix the
+build on `main` and the workflow runs again.
+
 After the release pull request merges, tagpr pushes the `vX.Y.Z` tag and
-publishes a GitHub Release with generated release notes. Edit the published
-notes on the release page.
+drafts a GitHub Release with generated release notes. The workflow then
+uploads the archives and `checksums.txt` and publishes the release. Edit the
+published notes on the release page.
+
+A release stays a draft only if that upload fails. Re-run the failed `publish`
+job within seven days to publish it.
+
+To try a binary from your local clone, build it into `bin/`, which git ignores:
+
+```sh
+go build -o bin/<name> ./cmd/<name>
+```
 
 Apply the `skip-release-notes` label to development-only pull requests to omit
 them from the generated release notes.

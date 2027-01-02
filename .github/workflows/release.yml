@@ -13,6 +13,7 @@ on:
       - '.github/workflows/ci.yml'
       - '.github/workflows/dependabot-auto-merge.yml'
       - '.github/workflows/macos.yml'
+      - '.github/workflows/workflow-ci.yml'
       - '.gitignore'
       - '.luarc.json'
       - 'AGENTS.md'
@@ -36,13 +37,84 @@ concurrency:
   group: release
 
 jobs:
-  tagpr:
+  list-commands:
     runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      list: ${{ steps.commands.outputs.list }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - id: commands
+        name: List the commands under cmd/
+        run: echo "list=$(ls cmd 2>/dev/null | jq -Rnc '[inputs]')" >>"$GITHUB_OUTPUT"
+
+  build:
+    needs: list-commands
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    strategy:
+      matrix:
+        command: ${{ fromJSON(needs.list-commands.outputs.list) }}
+        goos: [darwin, linux]
+        goarch: [amd64, arm64]
+    env:
+      COMMAND: ${{ matrix.command }}
+      GOOS: ${{ matrix.goos }}
+      GOARCH: ${{ matrix.goarch }}
+      CGO_ENABLED: '0'
+      ARCHIVE: ${{ matrix.command }}_${{ matrix.goos }}_${{ matrix.goarch }}.tar.gz
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the binary
+        run: go build -trimpath -ldflags='-s -w' -o "$COMMAND" "./cmd/$COMMAND"
+      - name: Pack the binary
+        run: tar -czf "$ARCHIVE" "$COMMAND"
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: ${{ env.ARCHIVE }}
+          path: ${{ env.ARCHIVE }}
+          compression-level: 0
+          retention-days: 7
+
+  tagpr:
+    needs: build
+    runs-on: ubuntu-26.04
+    outputs:
+      tag: ${{ steps.tagpr.outputs.tag }}
     steps:
       - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: Songmu/tagpr@v1.22.1
+      - id: tagpr
+        uses: Songmu/tagpr@v1.22.1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  publish:
+    needs: tagpr
+    if: needs.tagpr.outputs.tag != ''
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ needs.tagpr.outputs.tag }}
+    steps:
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          merge-multiple: true
+      - name: Upload the binaries with their checksums
+        run: |
+          sha256sum -- *.tar.gz >checksums.txt
+          gh release upload "$TAG" --clobber -- *.tar.gz checksums.txt
+      - name: Publish the release
+        run: gh release edit "$TAG" --draft=false
