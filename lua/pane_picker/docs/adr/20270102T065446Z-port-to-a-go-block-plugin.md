@@ -48,7 +48,15 @@ For the keys, from stage 3:
 - The filter takes words and keeps the panes whose session, tab, title, state, and detail together hold every word, ignoring case. fzf matched fuzzily. Folds are open while a filter is set, so a match is never hidden.
 - `enter` calls `session.focus_block`, then `session.select` on the client that made the block, which `block.create` names. A block that Rex restored has no client, so only the focus moves.
 - An error from Rex shows in the footer until the next key, and the picker stays open.
-- The keys are fixed until stage 4, which passes `opts.keys` through the plugin's settings.
+
+For the setup, from stage 4:
+
+- `setup` calls `rex.plugin` when it gets `opts.bin` and `rex.plugin` exists. The `pane_picker` action then opens a layer with the plugin's flavor instead of a shell running fzf. Without either, nothing changes.
+- The merged `keys` table goes to the plugin as its settings. Rex sends settings in `hello`, so a change takes effect when the plugin starts again. Arrows and `ctrl-c` always work, as in fzf.
+- The action still builds the fzf command first. That step rejects an unknown action and two keys that clash, so both pickers accept the same `keys`.
+- The action passes `ctx.client_id` in the block's options, and the plugin prefers it to the caller in `block.create`. The caller is whoever made the block, which for a key press in the app was not observed.
+- The footer and the help drawer are built from the keys, in the fzf picker's wording. A footer wider than the block shrinks to the help key.
+- Rex starts the plugin without `REX_BIN_DIR` and with the server's `PATH`, so the plugin finds `rex` there. A server whose `PATH` lacks `rex` shows the error in the footer.
 
 ## Alternatives
 
