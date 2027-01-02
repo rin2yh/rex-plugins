@@ -12,7 +12,7 @@ import (
 
 var recorded = map[string]string{
 	"session.list":   `{"sessions":[{"session_id":"session:1","label":"work"}]}`,
-	"session.view":   `{"windows":[{"window_id":"window:1","label":"Window 0b026ec7","focused_block_id":"block:1","layers":[{"blocks":[{"block_id":"block:1","label":"shell","creator_name":"com.superlogical.terminal"},{"block_id":"block:2","label":"Notes","creator_name":"com.example.notes"},{"block_id":"block:3","label":"Panes","creator_name":"com.github.rin2yh.pane-picker"}]}]}]}`,
+	"session.view":   `{"windows":[{"window_id":"window:1","label":"Window 0b026ec7","focused_block_id":"block:1","layers":[{"blocks":[{"block_id":"block:1","label":"shell","creator_name":"com.superlogical.terminal"},{"block_id":"block:2","label":"Notes","creator_name":"com.example.notes"},{"block_id":"block:3","label":"Panes","creator_name":"com.github.rin2yh.pane-picker-go"}]}]}]}`,
 	"program_status": `{"records":[]}`,
 	"title":          `{"title":""}`,
 	"process":        `{"last_exit":null,"home":"/home/me","foreground":{"name":"vim","cwd":"/home/me/src"}}`,

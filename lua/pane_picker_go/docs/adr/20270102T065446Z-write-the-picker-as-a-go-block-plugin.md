@@ -1,4 +1,4 @@
-# Port pane_picker to a Go block plugin, in stages
+# Write the picker as a Go block plugin, in stages
 
 ## Status
 
@@ -6,7 +6,7 @@ Accepted
 
 ## Context
 
-The picker is Lua that builds an fzf command line, plus shell that fzf calls back for every key. Much of its ADR history is about fzf: key handling that differs between versions, refreshes that block input, and folds rendered outside the tool.
+[pane_picker](../../../pane_picker) is Lua that builds an fzf command line, plus shell that fzf calls back for every key. Much of its ADR history is about fzf: key handling that differs between versions, refreshes that block input, and folds rendered outside the tool.
 
 Rex Server 1.1.0 previews run block plugins: a process that Rex starts from `rex.plugin`, talks to over two pipes, and gives a terminal to draw on. Rex calls the protocol experimental and does not document it. [GoRex's notes](https://github.com/TheLazyLemur/gorex/blob/main/docs/specs/rex-parity/plugin-protocol.md) record it from 1.1.0-preview.2.
 
@@ -14,14 +14,14 @@ The repository can already ship a binary. See [Download plugin binaries from Git
 
 ## Decision
 
-Write the picker as a block plugin in Go, in `cmd/pane_picker`, and move to it in stages:
+Add a second plugin, `pane_picker_go`: the picker as a block plugin in Go, in `cmd/pane_picker_go`. It is built in stages:
 
 1. The handshake: answer `hello`, `ping`, and `shutdown`, and offer no block yet.
 2. A block with a terminal UI that lists the panes.
 3. The keys, folds, jumps, and filter the picker has today.
-4. `init.lua` declares the plugin when it gets `opts.bin` and Rex runs block plugins.
+4. `lua/pane_picker_go/init.lua` declares the plugin and the action that opens it.
 
-The Lua and fzf picker stays as it is until stage 4, and stays the fallback after it.
+`pane_picker` is not changed and not replaced. It runs on Rex 1.0 with fzf, and `pane_picker_go` needs a Rex that runs block plugins, so a user picks one. Neither falls back to the other.
 
 For the protocol:
 
@@ -34,7 +34,7 @@ For the protocol:
 
 For the block, from stage 2:
 
-- The creator is `com.github.rin2yh.pane-picker` and its flavor `panes`. Rex takes lowercase letters, digits, and dashes in a name, so the underscore of the plugin's name becomes a dash.
+- The creator is `com.github.rin2yh.pane-picker-go` and its flavor `panes`. Rex takes lowercase letters, digits, and dashes in a name, so the underscores of the plugin's name become dashes.
 - The block has a terminal UI. After `terminal.open` the plugin connects to the data socket, sends `0x01` and the token, and writes escape sequences. Rex sends frames of a kind byte, a length, and a payload. The plugin reads input (1) and resize (2) and skips the other kinds, which on revision 77 are watched (3) and the caller of an input (4).
 - When the UI ends, the plugin says `data.closed` with the bytes it wrote and `done`, and Rex closes the block. `stopped` means Rex closed the stream first.
 - The plugin reads sessions, windows, and blocks with `rex api call`, using the `rex` in `REX_BIN_DIR` or on `PATH`. The calls are `session.list`, `session.view`, and `block.method`, the ones the Lua picker makes through `rex.call`. A fetch runs apart from the keys, so the list stays responsive.
@@ -56,7 +56,8 @@ For the keys, from stage 3:
 - Keep fzf and move the shell that it calls back into a Go command. The smallest change, but the key handling stays tied to fzf.
 - A Lua module plugin, `rex.plugin{ module = ... }`. Needs no binary, but a callback may compute for one second only, and all blocks of a plugin share one Lua state.
 - Speak Rex's control protocol over its socket for the pane data. No process per call, but it is a second undocumented protocol to follow. A call through the CLI takes about 10 ms.
-- Port everything in one change. The release workflow would stay broken until it is done, and the review would be large.
+- Change `pane_picker` itself to open the Go block when it gets a binary, with fzf as the fallback. One name for users, but one plugin with two pickers that differ in small ways, and a failure of the Go side hides behind the fallback.
+- Write everything in one change. The release workflow would stay broken until it is done, and the review would be large.
 
 ## Consequences
 
